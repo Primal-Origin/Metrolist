@@ -11,6 +11,7 @@
 
 package com.metrolist.shared.ui.settings
 
+import com.metrolist.shared.generated.resources.desktop_player_layout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -687,6 +688,13 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             tone = SettingsTone.ROSE,
         ) {
             group("layout", stringResource(Res.string.layout)) {
+                if (host.platform == SettingsPlatform.DESKTOP) {
+                    switch(
+                        id = "desktopPlayerLayout",
+                        title = stringResource(Res.string.desktop_player_layout),
+                        checked = settings.desktopPlayerLayout,
+                    ) { settings.desktopPlayerLayout = it }
+                }
                 if (host.platform != SettingsPlatform.DESKTOP) {
                     switch(
                         id = "showPlayerCollapseButton",

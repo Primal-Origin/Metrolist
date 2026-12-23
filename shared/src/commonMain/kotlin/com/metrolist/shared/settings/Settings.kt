@@ -5,6 +5,7 @@
 
 package com.metrolist.shared.settings
 
+import com.metrolist.shared.constants.DesktopPlayerLayoutKey
 import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -451,6 +452,7 @@ class Settings(
     var castEnabled by preference(CastEnabledKey, true)
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
+    var desktopPlayerLayout by preference(DesktopPlayerLayoutKey, true)
     var showPlayerCollapseButton by preference(ShowPlayerCollapseButtonKey, defaultShowPlayerCollapseButton)
     var showPlayerVideoButton by preference(ShowPlayerVideoButtonKey, true)
 

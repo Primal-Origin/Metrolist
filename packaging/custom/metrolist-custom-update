@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Rebuild only when the fork branch has moved.
+set -e
+repo=https://github.com/Primal-Origin/Metrolist.git
+branch=feat/desktop-ui-redesign
+new=$(git ls-remote "$repo" "refs/heads/$branch" | cut -f1)
+[[ -n $new ]] || { echo "metrolist: branch not found"; exit 1; }
+have=$(pacman -Q metrolist-desktop-custom-git 2>/dev/null | sed -n 's/.*\.g\([0-9a-f]*\)-.*/\1/p')
+[[ -n $have && $new == "$have"* ]] && exit 0
+dir="$HOME/.cache/metrolist-custom"
+mkdir -p "$dir"
+for f in PKGBUILD metrolist.desktop; do
+  curl -fsSL "https://raw.githubusercontent.com/Primal-Origin/Metrolist/$branch/packaging/custom/$f" -o "$dir/$f"
+done
+cd "$dir" && makepkg -sif

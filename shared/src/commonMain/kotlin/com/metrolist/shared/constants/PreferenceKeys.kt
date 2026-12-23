@@ -30,6 +30,7 @@ val SleepTimerDefaultFadeOutKey = "sleepTimerDefaultFadeOut"
 val CastEnabledKey = "castEnabled"
 val CastVolumeStepKey = "castVolumeStep"
 val ShowPlayerCastButtonKey = "showPlayerCastButton"
+val DesktopPlayerLayoutKey = "desktopPlayerLayout"
 val ShowPlayerCollapseButtonKey = "showPlayerCollapseButton"
 val ShowPlayerVideoButtonKey = "showPlayerVideoButton"
 
