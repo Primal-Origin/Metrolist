@@ -7,7 +7,6 @@
 
 package com.metrolist.shared.ui.player
 
-import com.metrolist.shared.utils.isDesktop
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.BoundsTransform
@@ -1279,11 +1278,7 @@ fun PlayerScreen(
 
     var canvasMinimalUi by rememberSaveable { mutableStateOf(false) }
     if (!isCanvasBackdropVisible || !allowArtworkExpansion) canvasMinimalUi = false
-    val desktopLayout = isDesktop && Settings.shared.desktopPlayerLayout
-    var panelShowsLyrics by rememberSaveable { mutableStateOf(false) }
-    val shouldFetchLyrics =
-        playerContentState.isActive &&
-            (uiState.isLyricsVisible || uiState.isSubtitleActive || (desktopLayout && panelShowsLyrics))
+    val shouldFetchLyrics = playerContentState.isActive && (uiState.isLyricsVisible || uiState.isSubtitleActive)
     val showActiveLyrics = Settings.shared.showLyricsOnPlayer || canvasMinimalUi
     val shouldLoadLyrics = shouldFetchLyrics || (playerContentState.isActive && showActiveLyrics)
 
@@ -1499,17 +1494,6 @@ fun PlayerScreen(
 
             LaunchedEffect(useLandscapeLayout, queueSheetState.isSettledExpanded) {
                 if (!useLandscapeLayout && queueSheetState.isSettledExpanded && uiState.isLyricsExpanded) {
-                    viewModel.setLyricsVisible(false)
-                }
-            }
-
-            // Desktop keeps the side panel docked, and the lyrics button switches its tab.
-            LaunchedEffect(desktopLayout, useLandscapeLayout, playerContentState.isActive) {
-                if (desktopLayout && useLandscapeLayout && playerContentState.isActive) queueSheetState.expandSoft()
-            }
-            LaunchedEffect(desktopLayout, useLandscapeLayout, uiState.isLyricsVisible) {
-                if (desktopLayout && useLandscapeLayout && uiState.isLyricsVisible) {
-                    panelShowsLyrics = true
                     viewModel.setLyricsVisible(false)
                 }
             }
@@ -2002,12 +1986,7 @@ fun PlayerScreen(
                                     isPlaying = isPlaying,
                                     duration = duration,
                                     isLiked = isLiked,
-                                    uiState =
-                                        if (desktopLayout && panelShowsLyrics) {
-                                            uiState.copy(isSubtitleActive = false)
-                                        } else {
-                                            uiState
-                                        },
+                                    uiState = uiState,
                                     textBackgroundColor = textBackgroundColor,
                                     sideButtonContainerColor = sideButtonContainerColor,
                                     sideButtonContentColor = sideButtonContentColor,
@@ -3521,50 +3500,28 @@ fun PlayerScreen(
                                         ) {
                                             Column(Modifier.fillMaxSize().sheetBackContent()) {
                                                 QueueSheetDragHandle(Modifier.align(Alignment.CenterHorizontally))
-                                                DesktopSidePanel(
-                                                    enabled = desktopLayout,
-                                                    showLyrics = panelShowsLyrics,
-                                                    onShowLyricsChange = { panelShowsLyrics = it },
-                                                    modifier = Modifier.fillMaxWidth().weight(1f),
-                                                    lyrics = {
-                                                        LyricsViewWithPosition(
-                                                            viewModel = viewModel,
-                                                            lyrics = uiState.lyrics,
-                                                            songwriters = uiState.lyricsSongwriters,
-                                                            agents = uiState.lyricsAgents,
-                                                            provider = uiState.lyricsProvider,
-                                                            timingOffsetMs = uiState.lyricsOffsetMs,
-                                                            onSeek = viewModel::seekToPosition,
-                                                            isLoading = uiState.isLyricsLoading,
-                                                            textColor = MaterialTheme.colorScheme.onSurface,
-                                                            isCasting = castState.isConnected,
-                                                            isBuffering = castState.isBuffering,
-                                                        )
+                                                QueueScreen(
+                                                    session = queueSession,
+                                                    viewModel = viewModel,
+                                                    onClose = { queueSheetState.collapseSoft() },
+                                                    onShowSleepTimer = { showSleepTimerDialog = true },
+                                                    onNavigateToAlbum = { albumId ->
+                                                        queueSheetState.collapseSoft()
+                                                        onNavigateToAlbum(albumId)
                                                     },
-                                                ) {
-                                                    QueueScreen(
-                                                        session = queueSession,
-                                                        viewModel = viewModel,
-                                                        onClose = { queueSheetState.collapseSoft() },
-                                                        onShowSleepTimer = { showSleepTimerDialog = true },
-                                                        onNavigateToAlbum = { albumId ->
-                                                            queueSheetState.collapseSoft()
-                                                            onNavigateToAlbum(albumId)
-                                                        },
-                                                        onNavigateToArtist = { artistId ->
-                                                            queueSheetState.collapseSoft()
-                                                            onNavigateToArtist(artistId)
-                                                        },
-                                                        onNavigateToListenTogether = {
-                                                            queueSheetState.collapseSoft()
-                                                            onNavigateToListenTogether()
-                                                        },
-                                                        modifier = Modifier.fillMaxSize().then(queueFocusModifier),
-                                                        nestedScrollConnection = queueSheetState.preUpPostDownNestedScrollConnection,
-                                                        backHandlerEnabled = isPlayerBackHandlerEnabled,
-                                                        handleDismissalBack = false,
-                                                    )
-                                                }
+                                                    onNavigateToArtist = { artistId ->
+                                                        queueSheetState.collapseSoft()
+                                                        onNavigateToArtist(artistId)
+                                                    },
+                                                    onNavigateToListenTogether = {
+                                                        queueSheetState.collapseSoft()
+                                                        onNavigateToListenTogether()
+                                                    },
+                                                    modifier = Modifier.fillMaxWidth().weight(1f).then(queueFocusModifier),
+                                                    nestedScrollConnection = queueSheetState.preUpPostDownNestedScrollConnection,
+                                                    backHandlerEnabled = isPlayerBackHandlerEnabled,
+                                                    handleDismissalBack = false,
+                                                )
                                             }
                                         }
                                     }
