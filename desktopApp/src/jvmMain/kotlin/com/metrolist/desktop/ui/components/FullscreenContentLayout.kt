@@ -224,7 +224,7 @@ fun FullscreenContentLayout(
                     Spacer(Modifier.height(24.dp))
 
                     AnimatedVisibility(
-                        visible = UiState.showLyricsDrawer && !lyricsReplaceArtwork,
+                        visible = (UiState.showLyricsDrawer && !UiState.lyricsInSidePanel) && !lyricsReplaceArtwork,
                         enter =
                             expandVertically(
                                 animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
@@ -260,7 +260,7 @@ private fun LyricsSection(textSizeMultiplier: Float = 1.2f) {
             DesktopLyricsContent(
                 textColor = lyricsTextColor,
                 textSizeMultiplier = textSizeMultiplier,
-                isVisible = UiState.showLyricsDrawer && !UiState.videoFullscreenObscuresPlayer,
+                isVisible = (UiState.showLyricsDrawer && !UiState.lyricsInSidePanel) && !UiState.videoFullscreenObscuresPlayer,
             )
         }
         AnimatedVisibility(

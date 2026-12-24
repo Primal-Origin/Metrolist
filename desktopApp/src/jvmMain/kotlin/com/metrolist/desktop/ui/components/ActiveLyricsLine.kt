@@ -57,7 +57,8 @@ fun ActiveLyricsLine(
     inMiniplayer: Boolean = false,
     overArtwork: Boolean = false,
 ) {
-    val showLyricsOnPlayer = Settings.shared.showLyricsOnPlayer || PlayerState.isSubtitleActive
+    val showLyricsOnPlayer = (Settings.shared.showLyricsOnPlayer || PlayerState.isSubtitleActive) &&
+        !(UiState.showLyricsDrawer && UiState.lyricsInSidePanel)
     val lyricsDrawerOpen = !inMiniplayer && UiState.showLyricsDrawer
     val currentTrack = PlayerState.currentTrack
     LaunchedEffect(

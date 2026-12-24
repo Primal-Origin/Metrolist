@@ -2,6 +2,9 @@
 
 package com.metrolist.desktop.ui.components
 
+import androidx.compose.runtime.DisposableEffect
+import com.metrolist.desktop.state.playback.LyricsState
+import com.metrolist.shared.ui.player.DesktopSidePanel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.CubicBezierEasing
@@ -146,6 +149,14 @@ fun FullscreenPlayerView(
         if (PlayerState.isExpanded) fullscreenFocusRequester.requestFocus()
     }
 
+    // Dock the queue while expanded, and close it again so Home has no right panel.
+    val desktopLayout = Settings.shared.desktopPlayerLayout
+    DisposableEffect(desktopLayout, PlayerState.isExpanded) {
+        val opened = desktopLayout && PlayerState.isExpanded
+        if (opened) UiState.showPersistentPlayerDrawer = true
+        onDispose { if (opened) UiState.showPersistentPlayerDrawer = false }
+    }
+
     val colorScheme = MaterialTheme.colorScheme
 
     fun closeExpandedPlayer() {
@@ -153,7 +164,7 @@ fun FullscreenPlayerView(
     }
     val hasFullscreenArtwork = hasFullscreenPlayerArtwork()
     val lyricsFraction by animateFloatAsState(
-        targetValue = if (UiState.showLyricsDrawer) 1f else 0f,
+        targetValue = if ((UiState.showLyricsDrawer && !UiState.lyricsInSidePanel)) 1f else 0f,
         animationSpec = tween(450, easing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)),
         label = "lyricsFraction",
     )
@@ -250,7 +261,7 @@ fun FullscreenPlayerView(
                     artworkScrimAlpha = 0.5f,
                     artworkSaturation = 1.25f,
                     isLiquid = playerBackgroundStyle == PlayerBackgroundStyle.LIQUID,
-                    visible = UiState.showLyricsDrawer,
+                    visible = (UiState.showLyricsDrawer && !UiState.lyricsInSidePanel),
                     foregroundColor = iconTint.copy(alpha = 1f),
                 )
             }
@@ -444,11 +455,19 @@ fun FullscreenPlayerView(
                                 animationSpec = spring(dampingRatio = 0.88f, stiffness = 450f),
                             ) + fadeOut(),
                 ) {
-                    DesktopQueueContent(
-                        onDismiss = { UiState.showPersistentPlayerDrawer = false },
-                        colorScheme = MaterialTheme.colorScheme,
+                    DesktopSidePanel(
+                        enabled = desktopLayout,
+                        showLyrics = UiState.showLyricsDrawer,
+                        onShowLyricsChange = { if (it != UiState.showLyricsDrawer) LyricsState.toggleLyricsDrawer() },
                         modifier = Modifier.width(animatedQueueWidth.coerceAtLeast(0.dp)).padding(top = 8.dp, end = 8.dp, bottom = 8.dp),
-                    )
+                        lyrics = { DesktopLyricsContent(isVisible = !UiState.videoFullscreenObscuresPlayer) },
+                    ) {
+                        DesktopQueueContent(
+                            onDismiss = { UiState.showPersistentPlayerDrawer = false },
+                            colorScheme = MaterialTheme.colorScheme,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }

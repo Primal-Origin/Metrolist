@@ -16,7 +16,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Queue and Lyrics tabs for the docked desktop player panel. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DesktopSidePanel(
+fun DesktopSidePanel(
     enabled: Boolean,
     showLyrics: Boolean,
     onShowLyricsChange: (Boolean) -> Unit,
