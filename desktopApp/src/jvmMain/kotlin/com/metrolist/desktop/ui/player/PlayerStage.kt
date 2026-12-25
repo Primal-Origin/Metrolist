@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -101,12 +103,18 @@ internal fun PlayerStage(
         }
         if (size.sideBySide) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-                Cover(size.coverWidth, size.coverHeight)
+                Cover(Modifier.size(size.coverWidth, size.coverHeight))
                 controls()
             }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                Cover(size.coverWidth, size.coverHeight)
+                // The controls are measured first at their real height, so the last row is never squeezed.
+                Cover(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .widthIn(max = size.coverWidth)
+                        .aspectRatio(ratio, matchHeightConstraintsFirst = true),
+                )
                 controls()
             }
         }
@@ -115,13 +123,10 @@ internal fun PlayerStage(
 }
 
 @Composable
-private fun Cover(
-    width: Dp,
-    height: Dp,
-) {
+private fun Cover(modifier: Modifier) {
     FullscreenArtwork(
         currentTrack = PlayerState.currentTrack,
-        modifier = Modifier.size(width, height),
+        modifier = modifier,
         shape = RoundedCornerShape(8.dp),
         visible = true,
         overlay = { CoverLyric() },

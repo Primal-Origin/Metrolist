@@ -71,7 +71,8 @@ internal fun SidePanel(
         Spacer(Modifier.height(8.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (tab == SidePanelTab.LYRICS) {
-                LyricsSection(textSizeMultiplier = 1.15f)
+                // Smaller than the full screen lyrics, so several lines stay in view beside the cover.
+                LyricsSection(textSizeMultiplier = 0.65f, textPosition = "LEFT", allowProgressiveBlur = false)
             } else {
                 QueuePanel(contentColor)
             }

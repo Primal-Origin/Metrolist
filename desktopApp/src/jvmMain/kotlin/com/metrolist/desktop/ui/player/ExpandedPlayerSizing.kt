@@ -21,19 +21,14 @@ private val MinControlsWidth = 360.dp
 private val MaxControlsWidth = 520.dp
 
 /** Height of the title, progress, transport and tool rows, with the gap above them. */
-private val ControlsHeight = 240.dp
+private val ControlsHeight = 280.dp
 private val SideBySideGap = 48.dp
 private val MaxCoverWidth = 880.dp
 
 internal fun sidePanelWidth(
     tab: SidePanelTab,
     windowWidth: Dp,
-): Dp =
-    when (tab) {
-        SidePanelTab.QUEUE -> (windowWidth * 0.24f).coerceIn(340.dp, 420.dp)
-        SidePanelTab.LYRICS -> (windowWidth * 0.36f).coerceIn(420.dp, 640.dp)
-        SidePanelTab.HIDDEN -> 0.dp
-    }
+): Dp = if (tab == SidePanelTab.HIDDEN) 0.dp else (windowWidth * 0.26f).coerceIn(360.dp, 440.dp)
 
 /** Puts the controls beside or below the cover, whichever gives the clearly larger cover. */
 internal fun stageSize(

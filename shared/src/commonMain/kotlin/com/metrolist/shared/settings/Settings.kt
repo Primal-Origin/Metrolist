@@ -5,7 +5,6 @@
 
 package com.metrolist.shared.settings
 
-import com.metrolist.shared.constants.DesktopPlayerLayoutKey
 import androidx.compose.runtime.SnapshotMutationPolicy
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -84,6 +83,8 @@ import com.metrolist.shared.constants.DelegatedSessionIdKey
 import com.metrolist.shared.constants.DeletedPlaylistIdsJsonKey
 import com.metrolist.shared.constants.DensityScaleKey
 import com.metrolist.shared.constants.DesktopLyricsPaneWidthKey
+import com.metrolist.shared.constants.DesktopPlayerLayoutKey
+import com.metrolist.shared.constants.DesktopPlayingFromKey
 import com.metrolist.shared.constants.DesktopQueuePaneWidthKey
 import com.metrolist.shared.constants.DesktopRenderBackendKey
 import com.metrolist.shared.constants.DesktopStoppedDownloadIdsJsonKey
@@ -453,6 +454,7 @@ class Settings(
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
     var desktopPlayerLayout by preference(DesktopPlayerLayoutKey, true)
+    var desktopPlayingFrom by preference(DesktopPlayingFromKey, "")
     var showPlayerCollapseButton by preference(ShowPlayerCollapseButtonKey, defaultShowPlayerCollapseButton)
     var showPlayerVideoButton by preference(ShowPlayerVideoButtonKey, true)
 

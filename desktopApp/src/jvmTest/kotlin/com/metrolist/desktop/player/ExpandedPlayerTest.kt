@@ -2,7 +2,9 @@ package com.metrolist.desktop.player
 
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.playback.PlayingFrom
-import com.metrolist.desktop.state.playback.playingFromName
+import com.metrolist.desktop.state.playback.registeredName
+import com.metrolist.desktop.state.playback.savedName
+import com.metrolist.desktop.state.playback.sharedName
 import com.metrolist.desktop.ui.player.stageSize
 import com.metrolist.shared.model.AlbumTiny
 import com.metrolist.shared.model.ArtistTiny
@@ -42,27 +44,34 @@ class ExpandedPlayerTest {
         val size = stageSize(width = 640.dp, height = 720.dp, ratio = 1f)
 
         assertFalse(size.sideBySide)
-        assertEquals(480.dp, size.coverHeight)
+        assertEquals(440.dp, size.coverHeight)
     }
 
     @Test
     fun registeredPlaylistNamesTheQueue() {
         val songs = listOf(song("a", playlist = "PL1"), song("b", playlist = "PL1"))
 
-        assertEquals("Mix", playingFromName(songs, mapOf("PL1" to PlayingFrom.Source("Mix", setOf("a")))))
+        assertEquals("Mix", registeredName(songs, mapOf("PL1" to PlayingFrom.Source("Mix", setOf("a")))))
     }
 
     @Test
     fun collectionHoldingEveryQueuedSongNamesTheQueue() {
         val sources = mapOf("local:liked" to PlayingFrom.Source("Liked", setOf("a", "b", "c")))
 
-        assertEquals("Liked", playingFromName(listOf(song("b"), song("a")), sources))
+        assertEquals("Liked", registeredName(listOf(song("b"), song("a")), sources))
+    }
+
+    @Test
+    fun savedNameAppliesOnlyWhileItsSongsAreQueued() {
+        assertEquals("Mix", savedName(listOf(song("b"), song("a")), "a,b\nMix"))
+        assertNull(savedName(listOf(song("a")), "a,b\nMix"))
+        assertNull(savedName(listOf(song("a")), ""))
     }
 
     @Test
     fun unknownCollectionFallsBackToTheSharedAlbumThenArtist() {
-        assertEquals("LP", playingFromName(listOf(song("a", album = "LP"), song("b", album = "LP")), emptyMap()))
-        assertEquals("X", playingFromName(listOf(song("a", artist = "X"), song("b", artist = "X")), emptyMap()))
-        assertNull(playingFromName(listOf(song("a"), song("b")), emptyMap()))
+        assertEquals("LP", sharedName(listOf(song("a", album = "LP"), song("b", album = "LP"))))
+        assertEquals("X", sharedName(listOf(song("a", artist = "X"), song("b", artist = "X"))))
+        assertNull(sharedName(listOf(song("a"), song("b"))))
     }
 }

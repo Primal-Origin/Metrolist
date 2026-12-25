@@ -7,6 +7,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.playback.MusicQueueEntry
 import com.metrolist.shared.playback.QUEUE_SOURCE_ADDED_MANUALLY
 import com.metrolist.shared.playback.isRecommendationGeneratedQueueSource
+import com.metrolist.shared.settings.Settings
 
 /**
  * Names the collection the queue was started from, for the "Playing from" line. Desktop playback does not keep
@@ -19,6 +20,7 @@ internal object PlayingFrom {
     )
 
     private const val MAX_SOURCES = 16
+    private const val SAVED_SAMPLE = 8
     private val sources = LinkedHashMap<String, Source>()
     private var resolvedKey = -1L
     private var resolvedName: String? = null
@@ -46,9 +48,19 @@ internal object PlayingFrom {
         val key = own.minOfOrNull { it.key } ?: return null
         if (key != resolvedKey || resolvedName == null) {
             resolvedKey = key
-            resolvedName = playingFromName(own.map { it.song }, sources)
+            resolvedName = resolve(own.map { it.song })
         }
         return resolvedName
+    }
+
+    /** A name found through a collection screen is saved, because the queue outlives the app and the registry does not. */
+    private fun resolve(songs: List<SongItem>): String? {
+        registeredName(songs, sources)?.let { name ->
+            val sample = songs.take(SAVED_SAMPLE).joinToString(",") { it.id }
+            Settings.shared.desktopPlayingFrom = "$sample\n$name"
+            return name
+        }
+        return savedName(songs, Settings.shared.desktopPlayingFrom) ?: sharedName(songs)
     }
 
     private fun isFromCollection(song: SongItem): Boolean =
@@ -56,13 +68,29 @@ internal object PlayingFrom {
 }
 
 /** [songs] are the queued songs that neither autoplay nor the user added. */
-internal fun playingFromName(
+internal fun registeredName(
     songs: List<SongItem>,
     sources: Map<String, PlayingFrom.Source>,
 ): String? {
     songs.firstNotNullOfOrNull { it.queuePlaylistId }?.let { id -> sources[id]?.let { return it.name } }
     if (songs.size < 2) return null
-    sources.values.lastOrNull { source -> songs.all { it.id in source.songIds } }?.let { return it.name }
+    return sources.values.lastOrNull { source -> songs.all { it.id in source.songIds } }?.name
+}
+
+/** [saved] is a line of song ids followed by a line with the name of the queue they came from. */
+internal fun savedName(
+    songs: List<SongItem>,
+    saved: String,
+): String? {
+    val ids = saved.substringBefore('\n', "").split(',').filter { it.isNotEmpty() }
+    if (ids.isEmpty()) return null
+    val queued = songs.mapTo(hashSetOf()) { it.id }
+    return saved.substringAfter('\n').takeIf { queued.containsAll(ids) }
+}
+
+/** The album or artist every song has in common. */
+internal fun sharedName(songs: List<SongItem>): String? {
+    if (songs.size < 2) return null
     songs
         .map { it.album?.name }
         .distinct()

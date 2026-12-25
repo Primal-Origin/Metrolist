@@ -293,6 +293,8 @@ fun LyricsView(
     selectionState: LyricsSelectionState? = null,
     onShareSelection: ((String) -> Unit)? = null,
     textSizeMultiplier: Float = 1.0f,
+    textPosition: String = Settings.shared.lyricsTextPosition,
+    allowProgressiveBlur: Boolean = true,
     textColor: Color = Color.White,
     onLyricsClosed: () -> Unit = {},
     songId: Any? = null,
@@ -449,12 +451,12 @@ fun LyricsView(
         }
 
     val lineAlignments =
-        remember(lyrics, agents, Settings.shared.respectAgentPositioning, Settings.shared.lyricsTextPosition) {
+        remember(lyrics, agents, Settings.shared.respectAgentPositioning, textPosition) {
             LyricsUtils.assignLineAlignments(
                 lyrics,
                 agents = agents,
                 respectAgentPositioning = Settings.shared.respectAgentPositioning,
-                lyricsTextPosition = Settings.shared.lyricsTextPosition,
+                lyricsTextPosition = textPosition,
             )
         }
 
@@ -464,7 +466,7 @@ fun LyricsView(
                 (agents.size > 1 || lyrics.mapNotNull { it.agent }.distinct().size > 1)
         }
 
-    val providerTextAlign = LyricsUtils.textAlignment(Settings.shared.lyricsTextPosition)
+    val providerTextAlign = LyricsUtils.textAlignment(textPosition)
 
     val syncSnapshotState =
         remember(
@@ -727,6 +729,7 @@ fun LyricsView(
             supportsNativeBlur() &&
                 isVisible &&
                 lyrics.isNotEmpty() &&
+                allowProgressiveBlur &&
                 Settings.shared.lyricsProgressiveBlur &&
                 isAutoScrollEnabled &&
                 !isManualScrolling.value &&

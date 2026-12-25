@@ -60,6 +60,7 @@ import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.add_to_playlist
 import com.metrolist.shared.generated.resources.deselect_all
 import com.metrolist.shared.generated.resources.drag_to_reorder
+import com.metrolist.shared.generated.resources.liked_songs
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.n_selected
 import com.metrolist.shared.generated.resources.playing_from
@@ -299,7 +300,10 @@ private fun QueueSummary(
 ) {
     val current = entries.getOrNull(currentIndex)?.song
     val sourceRevision = PlayingFrom.revision
-    val collection = remember(entries, sourceRevision) { PlayingFrom.nameFor(entries) }
+    val named = remember(entries, sourceRevision) { PlayingFrom.nameFor(entries) }
+    val likedIds by SongLikeState.likedSongIds.collectAsState()
+    val onlyLiked = remember(entries, likedIds) { entries.size > 1 && entries.all { it.song.id in likedIds } }
+    val collection = named ?: if (onlyLiked) stringResource(Res.string.liked_songs) else null
     val source =
         when {
             current == null -> null

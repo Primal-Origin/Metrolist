@@ -253,7 +253,11 @@ fun FullscreenContentLayout(
 }
 
 @Composable
-internal fun LyricsSection(textSizeMultiplier: Float = 1.2f) {
+internal fun LyricsSection(
+    textSizeMultiplier: Float = 1.2f,
+    textPosition: String = Settings.shared.lyricsTextPosition,
+    allowProgressiveBlur: Boolean = true,
+) {
     val lyricsTextColor = playerContentColor()
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
@@ -261,6 +265,8 @@ internal fun LyricsSection(textSizeMultiplier: Float = 1.2f) {
                 textColor = lyricsTextColor,
                 textSizeMultiplier = textSizeMultiplier,
                 isVisible = UiState.showLyricsDrawer && !UiState.videoFullscreenObscuresPlayer,
+                textPosition = textPosition,
+                allowProgressiveBlur = allowProgressiveBlur,
             )
         }
         AnimatedVisibility(
@@ -287,6 +293,8 @@ internal fun DesktopLyricsContent(
     textColor: Color,
     textSizeMultiplier: Float = 1.0f,
     isVisible: Boolean = true,
+    textPosition: String = Settings.shared.lyricsTextPosition,
+    allowProgressiveBlur: Boolean = true,
 ) {
     val currentSongId = PlayerState.currentTrack?.id
     val isMatchingTrack = currentSongId != null && currentSongId == LyricsState.currentLyricsSongId
@@ -393,6 +401,8 @@ internal fun DesktopLyricsContent(
             isLoading = LyricsState.isLyricsLoading || (currentSongId != null && currentSongId != LyricsState.currentLyricsSongId),
             onLyricsClosed = { SkiaCacheCleaner.schedulePurge() },
             textSizeMultiplier = textSizeMultiplier,
+            textPosition = textPosition,
+            allowProgressiveBlur = allowProgressiveBlur,
             songId = PlayerState.currentTrack?.id,
             isCasting = castStatus.first,
             isBuffering = castStatus.second,
