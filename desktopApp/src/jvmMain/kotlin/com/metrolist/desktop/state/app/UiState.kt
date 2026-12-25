@@ -130,13 +130,6 @@ object UiState {
         }
     }
 
-    /** True when the expanded player shows lyrics as a tab in its side panel. */
-    val lyricsInSidePanel: Boolean
-        get() =
-            com.metrolist.shared.settings.Settings.shared.desktopPlayerLayout &&
-                com.metrolist.desktop.state.playback.PlayerState.isExpanded &&
-                showPersistentPlayerDrawer
-
     fun togglePersistentPlayerDrawer() {
         showPersistentPlayerDrawer = !showPersistentPlayerDrawer
         if (showPersistentPlayerDrawer) showDeviceConnectPanel = false

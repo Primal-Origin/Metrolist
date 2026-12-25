@@ -517,9 +517,29 @@
     <string name="audio_quality_high">High</string>
     <!-- Translators: Option or section label for audio quality low in the settings. -->
     <string name="audio_quality_low">Low</string>
-    <!-- Translators: Name of the player’s upcoming-track queue. -->
+    <!-- Translators: Setting that switches the expanded desktop player to a cover, controls and side panel layout. -->
     <string name="desktop_player_layout">Desktop player layout</string>
+    <!-- Translators: Name of the player’s upcoming-track queue. -->
     <string name="queue">Queue</string>
+    <!-- Translators: Label above the name of the playlist or album the queue was started from. -->
+    <string name="playing_from">Playing from</string>
+    <!-- Translators: Source of a queued song that was added automatically. -->
+    <string name="queue_autoplay">Autoplay</string>
+    <!-- Translators: Source of a queued song that the user added. -->
+    <string name="queue_added_manually">Added to queue</string>
+    <!-- Translators: Shown in the queue panel when nothing is queued. -->
+    <string name="queue_empty">The queue is empty</string>
+    <!-- Translators: Button that scrolls the queue back to the current song. -->
+    <string name="queue_jump_to_current">Jump to current song</string>
+    <!-- Translators: Number of songs after the current one. -->
+    <plurals name="queue_songs_left">
+        <item quantity="one">%1$d song left</item>
+        <item quantity="other">%1$d songs left</item>
+    </plurals>
+    <!-- Translators: Listening time left in the queue, in minutes. -->
+    <string name="queue_time_left_minutes">%1$d min</string>
+    <!-- Translators: Listening time left in the queue, in hours and minutes. -->
+    <string name="queue_time_left_hours">%1$d hr %2$d min</string>
     <!-- Translators: Small header above the queue title at the top of the classic player. -->
     <string name="now_playing">Now playing</string>
     <!-- Translators: Option or section label for persistent queue in the settings. -->

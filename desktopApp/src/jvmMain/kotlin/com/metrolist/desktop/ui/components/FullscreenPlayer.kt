@@ -2,9 +2,6 @@
 
 package com.metrolist.desktop.ui.components
 
-import androidx.compose.runtime.DisposableEffect
-import com.metrolist.desktop.state.playback.LyricsState
-import com.metrolist.shared.ui.player.DesktopSidePanel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.CubicBezierEasing
@@ -98,6 +95,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.playback.PlayerState
+import com.metrolist.desktop.ui.player.DesktopExpandedPlayer
+import com.metrolist.desktop.ui.player.DesktopPlayerMinWidth
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close_fullscreen_player
 import com.metrolist.shared.generated.resources.exit_expanded_mode
@@ -142,19 +141,20 @@ fun FullscreenPlayerView(
     onFocus: (() -> Unit)? = null,
     onBackgroundFocusChanged: (Boolean) -> Unit = {},
 ) {
+    if (Settings.shared.desktopPlayerLayout) {
+        val windowSize = LocalWindowInfo.current.containerSize
+        val windowWidth = with(LocalDensity.current) { windowSize.width.toDp() }
+        if (windowSize.width > windowSize.height && windowWidth >= DesktopPlayerMinWidth) {
+            DesktopExpandedPlayer(seedColor, toggleFullscreen, onBackgroundFocusChanged)
+            return
+        }
+    }
+
     val playerBackgroundStyle = Settings.shared.playerBackgroundStyle
     val currentTrack = PlayerState.currentTrack
     val fullscreenFocusRequester = remember { FocusRequester() }
     LaunchedEffect(PlayerState.isExpanded) {
         if (PlayerState.isExpanded) fullscreenFocusRequester.requestFocus()
-    }
-
-    // Dock the queue while expanded, and close it again so Home has no right panel.
-    val desktopLayout = Settings.shared.desktopPlayerLayout
-    DisposableEffect(desktopLayout, PlayerState.isExpanded) {
-        val opened = desktopLayout && PlayerState.isExpanded
-        if (opened) UiState.showPersistentPlayerDrawer = true
-        onDispose { if (opened) UiState.showPersistentPlayerDrawer = false }
     }
 
     val colorScheme = MaterialTheme.colorScheme
@@ -164,7 +164,7 @@ fun FullscreenPlayerView(
     }
     val hasFullscreenArtwork = hasFullscreenPlayerArtwork()
     val lyricsFraction by animateFloatAsState(
-        targetValue = if ((UiState.showLyricsDrawer && !UiState.lyricsInSidePanel)) 1f else 0f,
+        targetValue = if (UiState.showLyricsDrawer) 1f else 0f,
         animationSpec = tween(450, easing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)),
         label = "lyricsFraction",
     )
@@ -184,13 +184,7 @@ fun FullscreenPlayerView(
                 Color.White.copy(alpha = 0.8f)
             }
         }
-    val captionInsets =
-        when {
-            PlayerState.isFullscreen || UiState.isNativeFullscreen -> WindowInsets(0)
-            OsUtil.isWindows -> LocalCaptionBarInsets.current.only(WindowInsetsSides.Top)
-            !Settings.shared.enableSystemWindowFrame -> WindowInsets(top = 32.dp)
-            else -> WindowInsets(0)
-        }
+    val captionInsets = expandedPlayerCaptionInsets()
 
     Box(
         modifier =
@@ -261,7 +255,7 @@ fun FullscreenPlayerView(
                     artworkScrimAlpha = 0.5f,
                     artworkSaturation = 1.25f,
                     isLiquid = playerBackgroundStyle == PlayerBackgroundStyle.LIQUID,
-                    visible = (UiState.showLyricsDrawer && !UiState.lyricsInSidePanel),
+                    visible = UiState.showLyricsDrawer,
                     foregroundColor = iconTint.copy(alpha = 1f),
                 )
             }
@@ -455,19 +449,11 @@ fun FullscreenPlayerView(
                                 animationSpec = spring(dampingRatio = 0.88f, stiffness = 450f),
                             ) + fadeOut(),
                 ) {
-                    DesktopSidePanel(
-                        enabled = desktopLayout,
-                        showLyrics = UiState.showLyricsDrawer,
-                        onShowLyricsChange = { if (it != UiState.showLyricsDrawer) LyricsState.toggleLyricsDrawer() },
+                    DesktopQueueContent(
+                        onDismiss = { UiState.showPersistentPlayerDrawer = false },
+                        colorScheme = MaterialTheme.colorScheme,
                         modifier = Modifier.width(animatedQueueWidth.coerceAtLeast(0.dp)).padding(top = 8.dp, end = 8.dp, bottom = 8.dp),
-                        lyrics = { DesktopLyricsContent(isVisible = !UiState.videoFullscreenObscuresPlayer) },
-                    ) {
-                        DesktopQueueContent(
-                            onDismiss = { UiState.showPersistentPlayerDrawer = false },
-                            colorScheme = MaterialTheme.colorScheme,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
+                    )
                 }
             }
         }
@@ -482,7 +468,16 @@ fun FullscreenPlayerView(
 }
 
 @Composable
-private fun FullscreenBackdropLayer(
+internal fun expandedPlayerCaptionInsets(): WindowInsets =
+    when {
+        PlayerState.isFullscreen || UiState.isNativeFullscreen -> WindowInsets(0)
+        OsUtil.isWindows -> LocalCaptionBarInsets.current.only(WindowInsetsSides.Top)
+        !Settings.shared.enableSystemWindowFrame -> WindowInsets(top = 32.dp)
+        else -> WindowInsets(0)
+    }
+
+@Composable
+internal fun FullscreenBackdropLayer(
     playerBackgroundStyle: PlayerBackgroundStyle,
     seedColor: Color,
 ) {

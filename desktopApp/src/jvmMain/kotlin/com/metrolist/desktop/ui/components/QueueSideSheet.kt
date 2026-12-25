@@ -58,6 +58,21 @@ import org.jetbrains.compose.resources.stringResource
 
 private var queueRemovalUndoJob: Job? = null
 
+internal fun showQueueRemovalUndo(removal: QueueRemoval) {
+    queueRemovalUndoJob?.cancel()
+    queueRemovalUndoJob =
+        AppState.scope.launch {
+            val count = removal.items.size
+            val result =
+                AppState.snackbarHostState.showSnackbar(
+                    message = getPluralString(Res.plurals.removed_from_queue, count, count),
+                    actionLabel = getString(Res.string.undo),
+                    duration = SnackbarDuration.Short,
+                )
+            if (result == SnackbarResult.ActionPerformed) PlayerState.restoreQueueItems(removal)
+        }
+}
+
 @Composable
 internal fun DesktopQueueContent(
     onDismiss: () -> Unit,
@@ -87,21 +102,6 @@ internal fun DesktopQueueContent(
     val videoId = PlayerState.currentTrack?.id
     LaunchedEffect(videoId) {
         if (videoId != null) PlayerState.fetchRelated(videoId)
-    }
-
-    fun showRemovalUndo(removal: QueueRemoval) {
-        queueRemovalUndoJob?.cancel()
-        queueRemovalUndoJob =
-            AppState.scope.launch {
-                val count = removal.items.size
-                val result =
-                    AppState.snackbarHostState.showSnackbar(
-                        message = getPluralString(Res.plurals.removed_from_queue, count, count),
-                        actionLabel = getString(Res.string.undo),
-                        duration = SnackbarDuration.Short,
-                    )
-                if (result == SnackbarResult.ActionPerformed) PlayerState.restoreQueueItems(removal)
-            }
     }
 
     fun SongItem.toQueueTrack(
@@ -260,7 +260,7 @@ internal fun DesktopQueueContent(
                         QueueEvent.CommitReorder, QueueEvent.CollapseToolbar -> {}
 
                         is QueueEvent.RemoveTrack -> {
-                            PlayerState.removeQueueOccurrence(event.entryKey)?.let(::showRemovalUndo)
+                            PlayerState.removeQueueOccurrence(event.entryKey)?.let(::showQueueRemovalUndo)
                         }
 
                         QueueEvent.SelectAll -> {
@@ -282,7 +282,7 @@ internal fun DesktopQueueContent(
                                         .withIndex()
                                         .filter { (_, entry) -> entry.key in selectedEntryKeys }
                                         .mapTo(mutableSetOf()) { it.index }
-                                PlayerState.removeQueueItems(indices)?.let(::showRemovalUndo)
+                                PlayerState.removeQueueItems(indices)?.let(::showQueueRemovalUndo)
                             }
                             selectedEntryKeys = emptySet()
                         }
@@ -335,7 +335,7 @@ internal fun DesktopQueueContent(
                     offset = menuOffset,
                     onRemoveFromPlaylist =
                         if (!isListenTogetherGuest && tracks.any { it.entryKey == entryKey && it.canRemove }) {
-                            { PlayerState.removeQueueOccurrence(entryKey)?.let(::showRemovalUndo) }
+                            { PlayerState.removeQueueOccurrence(entryKey)?.let(::showQueueRemovalUndo) }
                         } else {
                             null
                         },

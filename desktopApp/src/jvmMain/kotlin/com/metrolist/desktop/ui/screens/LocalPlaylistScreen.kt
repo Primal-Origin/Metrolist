@@ -42,6 +42,7 @@ import com.metrolist.desktop.state.content.ArtistState
 import com.metrolist.desktop.state.content.HomeState
 import com.metrolist.desktop.state.content.LibraryState
 import com.metrolist.desktop.state.playback.PlayerState
+import com.metrolist.desktop.state.playback.PlayingFrom
 import com.metrolist.desktop.storage.CachedSongEntry
 import com.metrolist.desktop.storage.DownloadManager
 import com.metrolist.desktop.storage.DownloadedFile
@@ -419,6 +420,7 @@ private fun LocalPlaylistLayout(
     hasMoreSongs: Boolean = false,
     loadCompleteSongs: (suspend () -> List<SongItem>?)? = null,
 ) {
+    LaunchedEffect(type, title, songs) { PlayingFrom.register("local:$type", title, songs) }
     val database = remember { GlobalContext.get().get<MusicDatabase>() }
     val isCachedCollection = type == "cached"
     val cachedSorting = if (isCachedCollection) Settings.shared.cachedCollectionSorting() else null

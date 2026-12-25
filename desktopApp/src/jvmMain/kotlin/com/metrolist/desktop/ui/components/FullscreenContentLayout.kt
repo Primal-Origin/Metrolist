@@ -224,7 +224,7 @@ fun FullscreenContentLayout(
                     Spacer(Modifier.height(24.dp))
 
                     AnimatedVisibility(
-                        visible = (UiState.showLyricsDrawer && !UiState.lyricsInSidePanel) && !lyricsReplaceArtwork,
+                        visible = UiState.showLyricsDrawer && !lyricsReplaceArtwork,
                         enter =
                             expandVertically(
                                 animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
@@ -253,14 +253,14 @@ fun FullscreenContentLayout(
 }
 
 @Composable
-private fun LyricsSection(textSizeMultiplier: Float = 1.2f) {
+internal fun LyricsSection(textSizeMultiplier: Float = 1.2f) {
     val lyricsTextColor = playerContentColor()
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
             DesktopLyricsContent(
                 textColor = lyricsTextColor,
                 textSizeMultiplier = textSizeMultiplier,
-                isVisible = (UiState.showLyricsDrawer && !UiState.lyricsInSidePanel) && !UiState.videoFullscreenObscuresPlayer,
+                isVisible = UiState.showLyricsDrawer && !UiState.videoFullscreenObscuresPlayer,
             )
         }
         AnimatedVisibility(

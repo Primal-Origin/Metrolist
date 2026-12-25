@@ -92,6 +92,7 @@ import com.metrolist.desktop.ui.components.StandardBottomPlayer
 import com.metrolist.desktop.ui.components.TopBarWithPlayer
 import com.metrolist.desktop.ui.components.VideoMiniViewer
 import com.metrolist.desktop.ui.components.deviceConnectSideSheetWidth
+import com.metrolist.desktop.ui.player.ExpandedPlayerPanels
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.desktop_navigation_together
@@ -489,8 +490,8 @@ private fun ColumnScope.MainLayoutContent(
             UiState.isDeviceConnectPanelModal = deviceConnectOverlaysContent
         }
 
-        val isQueueOpen = UiState.showPersistentPlayerDrawer && PlayerState.currentTrack != null
-        val isLyricsOpen = UiState.showLyricsDrawer && PlayerState.currentTrack != null
+        val isQueueOpen = ExpandedPlayerPanels.queueBehindPlayer && PlayerState.currentTrack != null
+        val isLyricsOpen = ExpandedPlayerPanels.lyricsBehindPlayer && PlayerState.currentTrack != null
         val queueWidthPreference = Settings.shared::desktopQueuePaneWidth
         val lyricsWidthPreference = Settings.shared::desktopLyricsPaneWidth
         val preferredQueueWidth = queueWidthPreference.preferredPaneWidth()
@@ -606,7 +607,7 @@ private fun ColumnScope.MainLayoutContent(
                 }
             }
 
-            if (playerDrawersOverlayContent) {
+            if (playerDrawersOverlayContent && !ExpandedPlayerPanels.coversApp) {
                 Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight()) {
                     PersistentPlayerDrawer(
                         colorScheme = colorScheme,

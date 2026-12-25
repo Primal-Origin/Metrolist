@@ -51,6 +51,7 @@ import com.metrolist.desktop.state.content.HomeState
 import com.metrolist.desktop.state.content.LibraryState
 import com.metrolist.desktop.state.content.PlaylistAlbumState
 import com.metrolist.desktop.state.playback.PlayerState
+import com.metrolist.desktop.state.playback.PlayingFrom
 import com.metrolist.desktop.storage.DownloadManager
 import com.metrolist.desktop.storage.DownloadState
 import com.metrolist.desktop.ui.components.AddSongDialog
@@ -196,6 +197,9 @@ fun PlaylistScreen(
     val selection = rememberSelectionState(playlistInfo?.id)
     val metadataRevision by SongMetadataState.revision.collectAsState()
     val hasMore = PlaylistAlbumState.playlistHasMore
+    LaunchedEffect(playlistInfo?.id, playlistInfo?.title, songs) {
+        playlistInfo?.let { PlayingFrom.register(it.id, it.title, songs) }
+    }
     val playbackValues = if (hasMore) null else SongMetadataState.playbackValues(sortMode)
     val displayedSongs =
         remember(
