@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.metrolist.desktop.state.app.UiState
+import com.metrolist.desktop.state.playback.LyricsState
 
 /**
  * While the desktop player covers the app it owns the queue and lyrics flags, so the existing shortcuts and menu
@@ -18,13 +19,30 @@ internal object ExpandedPlayerPanels {
     val queueBehindPlayer: Boolean get() = if (owned) homeQueue else UiState.showPersistentPlayerDrawer
     val lyricsBehindPlayer: Boolean get() = if (owned) homeLyrics else UiState.showLyricsDrawer
 
-    fun take() {
+    fun take(openQueue: Boolean) {
         if (owned) return
         homeQueue = UiState.showPersistentPlayerDrawer
         homeLyrics = UiState.showLyricsDrawer
         owned = true
         UiState.playerPanels.canShowBoth = false
-        if (!UiState.showLyricsDrawer) UiState.showPersistentPlayerDrawer = true
+        if (!openQueue) {
+            close()
+        } else if (!UiState.showLyricsDrawer) {
+            UiState.showPersistentPlayerDrawer = true
+        }
+    }
+
+    fun open(tab: SidePanelTab) {
+        when (tab) {
+            SidePanelTab.QUEUE -> UiState.showPersistentPlayerDrawer = true
+            SidePanelTab.LYRICS -> if (!UiState.showLyricsDrawer) LyricsState.toggleLyricsDrawer()
+            SidePanelTab.HIDDEN -> close()
+        }
+    }
+
+    fun close() {
+        UiState.showPersistentPlayerDrawer = false
+        UiState.showLyricsDrawer = false
     }
 
     fun release() {

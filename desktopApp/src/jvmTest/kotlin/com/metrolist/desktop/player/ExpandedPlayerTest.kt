@@ -45,7 +45,12 @@ class ExpandedPlayerTest {
         val size = stageSize(width = 640.dp, height = 720.dp, ratio = 1f)
 
         assertFalse(size.sideBySide)
-        assertEquals(440.dp, size.coverHeight)
+        assertEquals(490.dp, size.coverHeight)
+    }
+
+    @Test
+    fun hiddenPanelKeepsTheCoverCentredOverTheControls() {
+        assertFalse(stageSize(width = 1400.dp, height = 784.dp, ratio = 1f, stacked = true).sideBySide)
     }
 
     @Test

@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.generated.resources.desktop_player_bottom_bar
 import com.metrolist.shared.generated.resources.desktop_player_layout
+import com.metrolist.shared.generated.resources.desktop_player_lyrics_below_cover
+import com.metrolist.shared.generated.resources.desktop_player_panel_left
 import com.metrolist.shared.settings.AndroidRefreshRateMode
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.AppLayout
@@ -701,6 +703,18 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         checked = settings.desktopPlayerBottomBar,
                         enabled = settings.desktopPlayerLayout,
                     ) { settings.desktopPlayerBottomBar = it }
+                    switch(
+                        id = "desktopPlayerPanelLeft",
+                        title = stringResource(Res.string.desktop_player_panel_left),
+                        checked = settings.desktopPlayerPanelLeft,
+                        enabled = settings.desktopPlayerLayout,
+                    ) { settings.desktopPlayerPanelLeft = it }
+                    switch(
+                        id = "desktopPlayerLyricsBelowCover",
+                        title = stringResource(Res.string.desktop_player_lyrics_below_cover),
+                        checked = settings.desktopPlayerLyricsBelowCover,
+                        enabled = settings.desktopPlayerLayout,
+                    ) { settings.desktopPlayerLyricsBelowCover = it }
                 }
                 if (host.platform != SettingsPlatform.DESKTOP) {
                     switch(

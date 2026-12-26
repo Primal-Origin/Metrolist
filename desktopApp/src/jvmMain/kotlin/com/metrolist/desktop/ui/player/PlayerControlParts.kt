@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -31,7 +32,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.playback.ListenTogetherState
-import com.metrolist.desktop.state.playback.LyricsState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.ui.components.PlayerDialogState
 import com.metrolist.desktop.ui.components.PlayerMoreMenu
@@ -42,14 +42,12 @@ import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.cast
 import com.metrolist.shared.generated.resources.exit_fullscreen
 import com.metrolist.shared.generated.resources.fullscreen
-import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.mute
 import com.metrolist.shared.generated.resources.next
 import com.metrolist.shared.generated.resources.pause
 import com.metrolist.shared.generated.resources.play
 import com.metrolist.shared.generated.resources.previous
-import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.repeat
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.subtitles
@@ -206,13 +204,11 @@ internal fun ToolButton(
     }
 }
 
-/** Panel, cast, video, subtitle and fullscreen buttons. */
+/** Cast, video and subtitle buttons, each only when it applies. */
 @Composable
 internal fun PlayerTools(
     contentColor: Color,
-    panelHidden: Boolean,
     dialogs: PlayerDialogState,
-    toggleWindowFullscreen: () -> Unit,
 ) {
     val castConnection =
         remember {
@@ -223,20 +219,6 @@ internal fun PlayerTools(
     val isCasting by castConnection.collectAsState(PlayerState.castManager.state.value.isConnected)
     val isGuest = ListenTogetherState.isListenTogetherGuest()
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (panelHidden) {
-            ToolButton(
-                MetrolistIcons.AutoMirrored.Outlined.QueueMusic,
-                stringResource(Res.string.queue),
-                contentColor,
-                onClick = UiState::togglePersistentPlayerDrawer,
-            )
-            ToolButton(
-                MetrolistIcons.Outlined.Lyrics,
-                stringResource(Res.string.lyrics),
-                contentColor,
-                onClick = { LyricsState.toggleLyricsDrawer() },
-            )
-        }
         if (!isGuest && Settings.shared.isPlayerCastButtonVisible) {
             ToolButton(
                 MetrolistIcons.Outlined.Cast,
@@ -263,13 +245,34 @@ internal fun PlayerTools(
                 onClick = { PlayerState.isSubtitleActive = !PlayerState.isSubtitleActive },
             )
         }
-        val isFullscreen = PlayerState.isFullscreen || UiState.isNativeFullscreen
-        ToolButton(
-            if (isFullscreen) MetrolistIcons.Outlined.FullscreenExit else MetrolistIcons.Outlined.Fullscreen,
-            stringResource(if (isFullscreen) Res.string.exit_fullscreen else Res.string.fullscreen),
-            contentColor,
-            onClick = toggleWindowFullscreen,
-        )
+    }
+}
+
+@Composable
+internal fun FullscreenButton(
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
+    val isFullscreen = PlayerState.isFullscreen || UiState.isNativeFullscreen
+    ToolButton(
+        if (isFullscreen) MetrolistIcons.Outlined.FullscreenExit else MetrolistIcons.Outlined.Fullscreen,
+        stringResource(if (isFullscreen) Res.string.exit_fullscreen else Res.string.fullscreen),
+        contentColor,
+        onClick = onClick,
+    )
+}
+
+/** A button placed in a corner of the player. */
+@Composable
+internal fun CornerButton(
+    icon: ImageVector,
+    label: String,
+    contentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(onClick = onClick, modifier = modifier.padding(16.dp)) {
+        Icon(icon, label, tint = contentColor.copy(alpha = 0.8f))
     }
 }
 

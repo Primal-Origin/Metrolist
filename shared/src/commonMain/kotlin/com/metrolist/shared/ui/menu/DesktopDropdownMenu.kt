@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -64,7 +65,7 @@ internal fun DesktopDropdownMenu(
         popupPositionProvider = position,
     ) {
         Surface(
-            shape = ComponentShapes.MenuExteriorShape,
+            shape = if (LocalCompactContextMenu.current) RoundedCornerShape(10.dp) else ComponentShapes.MenuExteriorShape,
             color = MenuDefaults.containerColor,
             tonalElevation = tonalElevation,
             shadowElevation = MenuDefaults.ShadowElevation,

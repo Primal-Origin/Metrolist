@@ -2,9 +2,11 @@ package com.metrolist.desktop.ui.player
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -33,6 +35,7 @@ import com.metrolist.desktop.ui.components.FullscreenArtwork
 import com.metrolist.desktop.ui.components.PlayerDialogState
 import com.metrolist.desktop.ui.components.PlayerProgressSection
 import com.metrolist.desktop.ui.components.playerArtworkRatio
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.menu.CursorContextMenuState
 import com.metrolist.shared.ui.menu.cursorContextMenu
 
@@ -41,95 +44,100 @@ import com.metrolist.shared.ui.menu.cursorContextMenu
 internal fun PlayerStage(
     contentColor: Color,
     controlsInBar: Boolean,
-    panelHidden: Boolean,
+    panelOpen: Boolean,
     menu: CursorContextMenuState,
     dialogs: PlayerDialogState,
-    toggleWindowFullscreen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Equal padding on both sides keeps the cover centred over whatever is below it.
+    val stageModifier = modifier.cursorContextMenu(menu).padding(horizontal = 72.dp, vertical = 24.dp)
+    if (controlsInBar) {
+        CoverArea(contentColor, stageModifier)
+        return
+    }
+
+    val ratio = playerArtworkRatio(PlayerState.currentTrack)
+    val strip = if (Settings.shared.desktopPlayerLyricsBelowCover) LyricStripHeight else 0.dp
+    BoxWithConstraints(stageModifier, contentAlignment = Alignment.Center) {
+        val size = stageSize(maxWidth, maxHeight - strip, ratio, stacked = !panelOpen)
+        if (size.sideBySide) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                CoverWithLyric(contentColor, size.coverWidth) { Modifier.size(size.coverWidth, size.coverHeight) }
+                StageControls(size.controlsWidth, contentColor, menu, dialogs)
+            }
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                // The controls are measured first at their real height, so the last row is never squeezed.
+                CoverWithLyric(contentColor, size.coverWidth, Modifier.weight(1f, fill = false)) {
+                    Modifier
+                        .weight(1f, fill = false)
+                        .widthIn(max = size.coverWidth)
+                        .aspectRatio(ratio, matchHeightConstraintsFirst = true)
+                }
+                StageControls(size.controlsWidth, contentColor, menu, dialogs)
+            }
+        }
+    }
+}
+
+/** The cover alone, as large as the space allows. */
+@Composable
+internal fun CoverArea(
+    contentColor: Color,
     modifier: Modifier = Modifier,
 ) {
     val ratio = playerArtworkRatio(PlayerState.currentTrack)
-    val startPadding = 72.dp
-    val endPadding = if (controlsInBar) 72.dp else 40.dp
-
-    BoxWithConstraints(
-        modifier.cursorContextMenu(menu).padding(start = startPadding, end = endPadding, top = 24.dp, bottom = 24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (controlsInBar) {
-            val height = coverOnlyHeight(maxWidth, maxHeight, ratio)
-            Cover(Modifier.size(height * ratio, height))
-        } else {
-            BesideStage(contentColor, ratio, maxWidth, maxHeight, panelHidden, menu, dialogs, toggleWindowFullscreen)
-        }
+    val strip = if (Settings.shared.desktopPlayerLyricsBelowCover) LyricStripHeight else 0.dp
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val height = coverOnlyHeight(maxWidth, maxHeight - strip, ratio)
+        CoverWithLyric(contentColor, height * ratio) { Modifier.size(height * ratio, height) }
     }
 }
 
-/** The controls beside or below the cover. */
+/** The current lyric line goes along the bottom of the cover or, by setting, in a strip under it. */
 @Composable
-private fun BesideStage(
+private fun CoverWithLyric(
     contentColor: Color,
-    ratio: Float,
-    maxWidth: Dp,
-    maxHeight: Dp,
-    panelHidden: Boolean,
-    menu: CursorContextMenuState,
-    dialogs: PlayerDialogState,
-    toggleWindowFullscreen: () -> Unit,
+    width: Dp,
+    modifier: Modifier = Modifier,
+    coverModifier: ColumnScope.() -> Modifier,
 ) {
-    val size = stageSize(maxWidth, maxHeight, ratio)
-    val controls: @Composable () -> Unit = {
-        StageControls(size.controlsWidth, contentColor, panelHidden, menu, dialogs, toggleWindowFullscreen)
-    }
-    if (size.sideBySide) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-            Cover(Modifier.size(size.coverWidth, size.coverHeight))
-            controls()
-        }
-    } else {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            // The controls are measured first at their real height, so the last row is never squeezed.
-            Cover(
-                Modifier
-                    .weight(1f, fill = false)
-                    .widthIn(max = size.coverWidth)
-                    .aspectRatio(ratio, matchHeightConstraintsFirst = true),
-            )
-            controls()
+    val below = Settings.shared.desktopPlayerLyricsBelowCover
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        FullscreenArtwork(
+            currentTrack = PlayerState.currentTrack,
+            modifier = coverModifier(),
+            shape = RoundedCornerShape(8.dp),
+            visible = true,
+            overlay = { if (!below) LyricOnCover() },
+        )
+        if (below) {
+            // The strip keeps its height between lines, so the cover does not jump.
+            Box(Modifier.width(width).height(LyricStripHeight), contentAlignment = Alignment.Center) {
+                ActiveLyricsLine(plainColor = contentColor, modifier = Modifier.clickable(onClick = ::openLyrics))
+            }
         }
     }
 }
 
 @Composable
-private fun Cover(modifier: Modifier) {
-    FullscreenArtwork(
-        currentTrack = PlayerState.currentTrack,
-        modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
-        visible = true,
-        overlay = { CoverLyric() },
-    )
-}
-
-/** The current lyric line along the bottom of the cover. It hides itself while the lyrics tab is open. */
-@Composable
-private fun BoxScope.CoverLyric() {
+private fun BoxScope.LyricOnCover() {
     ActiveLyricsLine(
         overArtwork = true,
-        modifier =
-            Modifier.align(Alignment.BottomCenter).clickable {
-                if (!UiState.showLyricsDrawer) LyricsState.toggleLyricsDrawer()
-            },
+        modifier = Modifier.align(Alignment.BottomCenter).clickable(onClick = ::openLyrics),
     )
+}
+
+private fun openLyrics() {
+    if (!UiState.showLyricsDrawer) LyricsState.toggleLyricsDrawer()
 }
 
 @Composable
 private fun StageControls(
     width: Dp,
     contentColor: Color,
-    panelHidden: Boolean,
     menu: CursorContextMenuState,
     dialogs: PlayerDialogState,
-    toggleWindowFullscreen: () -> Unit,
 ) {
     Column(Modifier.width(width)) {
         TrackHeader(
@@ -142,14 +150,10 @@ private fun StageControls(
         Spacer(Modifier.height(16.dp))
         PlayerProgressSection()
         Spacer(Modifier.height(8.dp))
-        if (!ListenTogetherState.isListenTogetherGuest()) {
-            Transport(contentColor, playSize = 60.dp)
-            Spacer(Modifier.height(12.dp))
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            VolumeControl(contentColor, Modifier.weight(1f, fill = false))
-            Spacer(Modifier.weight(1f))
-            PlayerTools(contentColor, panelHidden, dialogs, toggleWindowFullscreen)
+        if (!ListenTogetherState.isListenTogetherGuest()) Transport(contentColor, playSize = 60.dp)
+        // Only cast and video appear here, so the row takes no height for most songs.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            PlayerTools(contentColor, dialogs)
         }
     }
 }

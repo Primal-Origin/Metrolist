@@ -521,6 +521,14 @@
     <string name="desktop_player_layout">Desktop player layout</string>
     <!-- Translators: Setting that moves the expanded player’s controls into a bar along the bottom of the window. -->
     <string name="desktop_player_bottom_bar">Player controls in a bottom bar</string>
+    <!-- Translators: Setting that docks the queue and lyrics on the left side of the expanded player. -->
+    <string name="desktop_player_panel_left">Queue and lyrics on the left</string>
+    <!-- Translators: Setting that shows the current lyric line under the album cover instead of on it. -->
+    <string name="desktop_player_lyrics_below_cover">Current lyric below the cover</string>
+    <!-- Translators: Button that shows the queue and lyrics column of the player. -->
+    <string name="desktop_player_show_panel">Show queue and lyrics</string>
+    <!-- Translators: Button that hides the queue and lyrics column of the player. -->
+    <string name="desktop_player_hide_panel">Hide queue and lyrics</string>
     <!-- Translators: Name of the player’s upcoming-track queue. -->
     <string name="queue">Queue</string>
     <!-- Translators: Label above the name of the playlist or album the queue was started from. -->

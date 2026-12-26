@@ -85,6 +85,9 @@ import com.metrolist.shared.constants.DensityScaleKey
 import com.metrolist.shared.constants.DesktopLyricsPaneWidthKey
 import com.metrolist.shared.constants.DesktopPlayerBottomBarKey
 import com.metrolist.shared.constants.DesktopPlayerLayoutKey
+import com.metrolist.shared.constants.DesktopPlayerLyricsBelowCoverKey
+import com.metrolist.shared.constants.DesktopPlayerPanelLeftKey
+import com.metrolist.shared.constants.DesktopPlayerPanelOpenKey
 import com.metrolist.shared.constants.DesktopPlayingFromKey
 import com.metrolist.shared.constants.DesktopQueuePaneWidthKey
 import com.metrolist.shared.constants.DesktopRenderBackendKey
@@ -457,6 +460,9 @@ class Settings(
     var desktopPlayerLayout by preference(DesktopPlayerLayoutKey, true)
     var desktopPlayingFrom by preference(DesktopPlayingFromKey, "")
     var desktopPlayerBottomBar by preference(DesktopPlayerBottomBarKey, true)
+    var desktopPlayerPanelLeft by preference(DesktopPlayerPanelLeftKey, false)
+    var desktopPlayerPanelOpen by preference(DesktopPlayerPanelOpenKey, true)
+    var desktopPlayerLyricsBelowCover by preference(DesktopPlayerLyricsBelowCoverKey, false)
     var showPlayerCollapseButton by preference(ShowPlayerCollapseButtonKey, defaultShowPlayerCollapseButton)
     var showPlayerVideoButton by preference(ShowPlayerVideoButtonKey, true)
 

@@ -178,6 +178,8 @@ internal fun List<SettingsGroupRegistration>.prioritized(page: SettingsPageId): 
                         "showPlayerCastButton",
                         "desktopPlayerLayout",
                         "desktopPlayerBottomBar",
+                        "desktopPlayerPanelLeft",
+                        "desktopPlayerLyricsBelowCover",
                         "showPlayerCollapseButton",
                         "musicVideoPlaybackEnabled",
                         "showPlayerVideoButton",

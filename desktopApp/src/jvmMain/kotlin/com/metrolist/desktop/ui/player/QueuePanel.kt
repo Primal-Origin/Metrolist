@@ -302,8 +302,10 @@ private fun QueueSummary(
     val sourceRevision = PlayingFrom.revision
     val named = remember(entries, sourceRevision) { PlayingFrom.nameFor(entries) }
     val likedIds by SongLikeState.likedSongIds.collectAsState()
-    val onlyLiked = remember(entries, likedIds) { entries.size > 1 && entries.all { it.song.id in likedIds } }
-    val collection = named ?: if (onlyLiked) stringResource(Res.string.liked_songs) else null
+    // Nearly all is enough: a long queue can hold a few songs whose like is not synced.
+    val mostlyLiked =
+        remember(entries, likedIds) { entries.size > 1 && entries.count { it.song.id in likedIds } >= entries.size * 0.9 }
+    val collection = named ?: if (mostlyLiked) stringResource(Res.string.liked_songs) else null
     val source =
         when {
             current == null -> null

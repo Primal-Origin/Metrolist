@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -49,6 +50,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -373,6 +375,40 @@ fun CursorDropdownMenu(
     }
 }
 
+/** Context menus inside this scope are a narrow list of single line rows, without the header and tiles. */
+val LocalCompactContextMenu = staticCompositionLocalOf { false }
+
+@Composable
+private fun CompactMenu(groups: List<List<PlayerMenuAction>>) {
+    Column(Modifier.width(248.dp).padding(horizontal = 6.dp)) {
+        groups.filter { it.isNotEmpty() }.forEachIndexed { index, actions ->
+            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            actions.forEach { action -> CompactMenuRow(action) }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CompactMenuRow(action: PlayerMenuAction) {
+    val shape = RoundedCornerShape(6.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(34.dp)
+            .navigationPopupSource(shape)
+            .clip(shape)
+            .combinedClickable(enabled = action.enabled, onClick = action.onClick, onLongClick = action.onLongClick)
+            .alpha(if (action.enabled) 1f else 0.4f)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PlayerMenuActionIcon(action, Modifier.size(18.dp))
+        Text(action.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MediaContextMenu(
@@ -404,6 +440,10 @@ fun MediaContextMenu(
         sidePlacementWidth = menuWidth.takeIf { preferSidePlacement },
         tonalElevation = tonalElevation,
     ) {
+        if (LocalCompactContextMenu.current) {
+            CompactMenu(listOf(primaryActions) + actionGroups)
+            return@CursorDropdownMenu
+        }
         Column(
             modifier = Modifier.width(menuWidth).padding(horizontal = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -463,6 +503,10 @@ fun MediaContextMenu(
 ) {
     CursorDropdownMenu(expanded, offset, onDismiss) {
         val menu = model()
+        if (LocalCompactContextMenu.current) {
+            CompactMenu(listOf(menu.headerActions + menu.primaryActions) + menu.actionGroups)
+            return@CursorDropdownMenu
+        }
         val topActions = menu.headerActions + menu.primaryActions
         val groups =
             (

@@ -96,7 +96,6 @@ import androidx.compose.ui.util.lerp
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.ui.player.DesktopExpandedPlayer
-import com.metrolist.desktop.ui.player.DesktopPlayerMinWidth
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close_fullscreen_player
 import com.metrolist.shared.generated.resources.exit_expanded_mode
@@ -142,12 +141,8 @@ fun FullscreenPlayerView(
     onBackgroundFocusChanged: (Boolean) -> Unit = {},
 ) {
     if (Settings.shared.desktopPlayerLayout) {
-        val windowSize = LocalWindowInfo.current.containerSize
-        val windowWidth = with(LocalDensity.current) { windowSize.width.toDp() }
-        if (windowSize.width > windowSize.height && windowWidth >= DesktopPlayerMinWidth) {
-            DesktopExpandedPlayer(seedColor, toggleFullscreen, onBackgroundFocusChanged)
-            return
-        }
+        DesktopExpandedPlayer(seedColor, toggleFullscreen, onBackgroundFocusChanged)
+        return
     }
 
     val playerBackgroundStyle = Settings.shared.playerBackgroundStyle
