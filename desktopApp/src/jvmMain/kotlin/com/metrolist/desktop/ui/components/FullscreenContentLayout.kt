@@ -257,6 +257,7 @@ internal fun LyricsSection(
     textSizeMultiplier: Float = 1.2f,
     textPosition: String = Settings.shared.lyricsTextPosition,
     allowProgressiveBlur: Boolean = true,
+    anchorRatio: Float = 0.5f,
 ) {
     val lyricsTextColor = playerContentColor()
     Column(modifier = Modifier.fillMaxSize()) {
@@ -267,6 +268,7 @@ internal fun LyricsSection(
                 isVisible = UiState.showLyricsDrawer && !UiState.videoFullscreenObscuresPlayer,
                 textPosition = textPosition,
                 allowProgressiveBlur = allowProgressiveBlur,
+                anchorRatio = anchorRatio,
             )
         }
         AnimatedVisibility(
@@ -295,6 +297,7 @@ internal fun DesktopLyricsContent(
     isVisible: Boolean = true,
     textPosition: String = Settings.shared.lyricsTextPosition,
     allowProgressiveBlur: Boolean = true,
+    anchorRatio: Float = 0.5f,
 ) {
     val currentSongId = PlayerState.currentTrack?.id
     val isMatchingTrack = currentSongId != null && currentSongId == LyricsState.currentLyricsSongId
@@ -403,6 +406,7 @@ internal fun DesktopLyricsContent(
             textSizeMultiplier = textSizeMultiplier,
             textPosition = textPosition,
             allowProgressiveBlur = allowProgressiveBlur,
+            anchorRatio = anchorRatio,
             songId = PlayerState.currentTrack?.id,
             isCasting = castStatus.first,
             isBuffering = castStatus.second,

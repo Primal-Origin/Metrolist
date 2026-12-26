@@ -519,6 +519,8 @@
     <string name="audio_quality_low">Low</string>
     <!-- Translators: Setting that switches the expanded desktop player to a cover, controls and side panel layout. -->
     <string name="desktop_player_layout">Desktop player layout</string>
+    <!-- Translators: Setting that moves the expanded player’s controls into a bar along the bottom of the window. -->
+    <string name="desktop_player_bottom_bar">Player controls in a bottom bar</string>
     <!-- Translators: Name of the player’s upcoming-track queue. -->
     <string name="queue">Queue</string>
     <!-- Translators: Label above the name of the playlist or album the queue was started from. -->

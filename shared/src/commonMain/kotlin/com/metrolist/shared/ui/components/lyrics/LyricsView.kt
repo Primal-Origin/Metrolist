@@ -295,6 +295,7 @@ fun LyricsView(
     textSizeMultiplier: Float = 1.0f,
     textPosition: String = Settings.shared.lyricsTextPosition,
     allowProgressiveBlur: Boolean = true,
+    anchorRatio: Float = LYRICS_ANCHOR_RATIO,
     textColor: Color = Color.White,
     onLyricsClosed: () -> Unit = {},
     songId: Any? = null,
@@ -707,7 +708,7 @@ fun LyricsView(
                 )
             }
         }
-        val anchorY = viewportHeightPx * LYRICS_ANCHOR_RATIO
+        val anchorY = viewportHeightPx * anchorRatio
         val activeLineHalfHeightPx = activeLineGroupHeightPx / 2f
         val topBlurEndPx =
             if (activeLineGroupHeightPx > 0) {

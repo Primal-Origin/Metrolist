@@ -5,9 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -30,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.ui.components.FullscreenBackdropLayer
+import com.metrolist.desktop.ui.components.PlayerDialogState
+import com.metrolist.desktop.ui.components.PlayerDialogs
 import com.metrolist.desktop.ui.components.expandedPlayerCaptionInsets
 import com.metrolist.desktop.ui.components.playerContentColor
 import com.metrolist.shared.generated.resources.Res
@@ -40,11 +45,12 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.PlayerControlColors
 import com.metrolist.shared.ui.components.lyrics.LyricsContrastScrim
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.theme.getGradientColors
 import com.metrolist.shared.utils.OsUtil
 import org.jetbrains.compose.resources.stringResource
 
-/** The expanded player of the desktop layout: cover and controls on the left, queue or lyrics docked on the right. */
+/** The expanded player of the desktop layout: a large cover, queue or lyrics docked on the right, and the controls. */
 @Composable
 internal fun DesktopExpandedPlayer(
     seedColor: Color,
@@ -53,6 +59,8 @@ internal fun DesktopExpandedPlayer(
 ) {
     val style = Settings.shared.playerBackgroundStyle
     val focusRequester = remember { FocusRequester() }
+    val menu = rememberCursorContextMenuState()
+    val dialogs = remember { PlayerDialogState() }
     LaunchedEffect(PlayerState.isExpanded) {
         if (PlayerState.isExpanded) focusRequester.requestFocus()
     }
@@ -107,17 +115,30 @@ internal fun DesktopExpandedPlayer(
 
         PlayerControlColors(darkBackdrop = contentColor.luminance() > 0.5f) {
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(expandedPlayerCaptionInsets())) {
-                val panelWidth = sidePanelWidth(tab, maxWidth)
-                Row(Modifier.fillMaxSize()) {
-                    PlayerStage(
-                        contentColor = contentColor,
-                        panelHidden = tab == SidePanelTab.HIDDEN,
-                        toggleWindowFullscreen = toggleWindowFullscreen,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                    )
-                    if (tab != SidePanelTab.HIDDEN) {
-                        Box(Modifier.width(1.dp).fillMaxHeight().background(contentColor.copy(alpha = 0.08f)))
-                        SidePanel(tab, contentColor, Modifier.width(panelWidth).fillMaxHeight())
+                val windowWidth = maxWidth
+                val panelWidth = sidePanelWidth(tab, windowWidth)
+                val controlsInBar = Settings.shared.desktopPlayerBottomBar
+                val panelHidden = tab == SidePanelTab.HIDDEN
+                val hairline = contentColor.copy(alpha = 0.08f)
+                Column(Modifier.fillMaxSize()) {
+                    Row(Modifier.weight(1f).fillMaxWidth()) {
+                        PlayerStage(
+                            contentColor = contentColor,
+                            controlsInBar = controlsInBar,
+                            panelHidden = panelHidden,
+                            menu = menu,
+                            dialogs = dialogs,
+                            toggleWindowFullscreen = toggleWindowFullscreen,
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
+                        if (!panelHidden) {
+                            Box(Modifier.width(1.dp).fillMaxHeight().background(hairline))
+                            SidePanel(tab, contentColor, Modifier.width(panelWidth).fillMaxHeight())
+                        }
+                    }
+                    if (controlsInBar) {
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
+                        PlayerBar(contentColor, windowWidth, panelHidden, menu, dialogs, toggleWindowFullscreen)
                     }
                 }
                 if (!OsUtil.isWindows) {
@@ -134,13 +155,14 @@ internal fun DesktopExpandedPlayer(
                 }
             }
         }
+        PlayerDialogs(dialogs)
 
         if (PlayerState.isReconnecting) {
             Text(
                 stringResource(Res.string.playback_reconnecting),
                 color = contentColor,
                 style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp),
+                modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
             )
         }
     }

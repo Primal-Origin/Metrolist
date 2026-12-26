@@ -5,6 +5,7 @@ import com.metrolist.desktop.state.playback.PlayingFrom
 import com.metrolist.desktop.state.playback.registeredName
 import com.metrolist.desktop.state.playback.savedName
 import com.metrolist.desktop.state.playback.sharedName
+import com.metrolist.desktop.ui.player.coverOnlyHeight
 import com.metrolist.desktop.ui.player.stageSize
 import com.metrolist.shared.model.AlbumTiny
 import com.metrolist.shared.model.ArtistTiny
@@ -45,6 +46,12 @@ class ExpandedPlayerTest {
 
         assertFalse(size.sideBySide)
         assertEquals(440.dp, size.coverHeight)
+    }
+
+    @Test
+    fun coverFillsTheStageWhenControlsAreInTheBar() {
+        assertEquals(600.dp, coverOnlyHeight(width = 1000.dp, height = 600.dp, ratio = 1f))
+        assertEquals(400.dp, coverOnlyHeight(width = 400.dp, height = 600.dp, ratio = 1f))
     }
 
     @Test

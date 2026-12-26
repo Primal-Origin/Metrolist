@@ -11,7 +11,6 @@
 
 package com.metrolist.shared.ui.settings
 
-import com.metrolist.shared.generated.resources.desktop_player_layout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,6 +18,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.desktop_player_bottom_bar
+import com.metrolist.shared.generated.resources.desktop_player_layout
 import com.metrolist.shared.settings.AndroidRefreshRateMode
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.AppLayout
@@ -694,6 +695,12 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                         title = stringResource(Res.string.desktop_player_layout),
                         checked = settings.desktopPlayerLayout,
                     ) { settings.desktopPlayerLayout = it }
+                    switch(
+                        id = "desktopPlayerBottomBar",
+                        title = stringResource(Res.string.desktop_player_bottom_bar),
+                        checked = settings.desktopPlayerBottomBar,
+                        enabled = settings.desktopPlayerLayout,
+                    ) { settings.desktopPlayerBottomBar = it }
                 }
                 if (host.platform != SettingsPlatform.DESKTOP) {
                     switch(

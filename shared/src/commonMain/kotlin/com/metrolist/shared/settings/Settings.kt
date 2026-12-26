@@ -83,6 +83,7 @@ import com.metrolist.shared.constants.DelegatedSessionIdKey
 import com.metrolist.shared.constants.DeletedPlaylistIdsJsonKey
 import com.metrolist.shared.constants.DensityScaleKey
 import com.metrolist.shared.constants.DesktopLyricsPaneWidthKey
+import com.metrolist.shared.constants.DesktopPlayerBottomBarKey
 import com.metrolist.shared.constants.DesktopPlayerLayoutKey
 import com.metrolist.shared.constants.DesktopPlayingFromKey
 import com.metrolist.shared.constants.DesktopQueuePaneWidthKey
@@ -455,6 +456,7 @@ class Settings(
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
     var desktopPlayerLayout by preference(DesktopPlayerLayoutKey, true)
     var desktopPlayingFrom by preference(DesktopPlayingFromKey, "")
+    var desktopPlayerBottomBar by preference(DesktopPlayerBottomBarKey, true)
     var showPlayerCollapseButton by preference(ShowPlayerCollapseButtonKey, defaultShowPlayerCollapseButton)
     var showPlayerVideoButton by preference(ShowPlayerVideoButtonKey, true)
 

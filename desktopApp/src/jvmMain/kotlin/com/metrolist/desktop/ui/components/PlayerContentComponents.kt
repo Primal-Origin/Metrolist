@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -890,7 +891,10 @@ fun PlayerCoreContent(
 }
 
 @Composable
-fun PlayerProgressSection(timeStyle: TextStyle = MaterialTheme.typography.bodyMedium) {
+fun PlayerProgressSection(
+    timeStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    inlineTimes: Boolean = false,
+) {
     val bufferedPosition = PlayerState.playbackBufferedPosition.collectAsSecondsState()
     val duration by PlayerState.playbackDuration.collectAsState()
     val isPlaying = PlayerState.isPlaying
@@ -979,65 +983,88 @@ fun PlayerProgressSection(timeStyle: TextStyle = MaterialTheme.typography.bodyMe
                     else -> smoothPosition.longValue
                 }
             }
-            PlayerSlider(
-                songId = currentOccurrenceId,
-                metroTransitionState = metroTransitionState,
-                value = sampledProgress.coerceIn(0f, maxProgress),
-                valueProvider = {
-                    when {
-                        isDragging.value || pendingSeekTargetMs != null -> sliderValue.floatValue
-                        duration > 0L -> (smoothPosition.longValue.toFloat() / duration.toFloat()).coerceIn(0f, maxProgress)
-                        else -> 0f
-                    }
-                },
-                onValueChange = {
-                    if (canSeek) {
-                        if (!isDragging.value) {
-                            isDragging.value = true
-                            dragStartPosMs = PlayerState.playbackPosition.value
+            val slider: @Composable () -> Unit = {
+                PlayerSlider(
+                    songId = currentOccurrenceId,
+                    metroTransitionState = metroTransitionState,
+                    value = sampledProgress.coerceIn(0f, maxProgress),
+                    valueProvider = {
+                        when {
+                            isDragging.value || pendingSeekTargetMs != null -> sliderValue.floatValue
+                            duration > 0L -> (smoothPosition.longValue.toFloat() / duration.toFloat()).coerceIn(0f, maxProgress)
+                            else -> 0f
                         }
-                        pendingSeekTargetMs = null
-                        sliderValue.floatValue = it
-                    }
-                },
-                onValueChangeFinished = {
-                    if (canSeek) {
-                        val targetMs = (sliderValue.floatValue * duration).toLong()
-                        PlayerState.seekTo(sliderValue.floatValue)
-                        isDragging.value = false
-                        pendingSeekTargetMs = targetMs
-                    }
-                },
-                style = Settings.shared.sliderStyle,
-                isPlaying = isPlaying,
-                color = MaterialTheme.colorScheme.primary,
-                bufferedValueProvider = {
-                    if (duration > 0L) {
-                        (bufferedPosition.value.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                    } else {
-                        0f
-                    }
-                },
-                enabled = canSeek,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { sliderWidthPx = it.width }
-                        .semantics {
-                            contentDescription = playbackPositionDescription
-                        },
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PlayerProgressTime(
-                    positionProvider = displayPosition,
-                    style = timeStyle,
-                    color = textSecondaryColor,
+                    },
+                    onValueChange = {
+                        if (canSeek) {
+                            if (!isDragging.value) {
+                                isDragging.value = true
+                                dragStartPosMs = PlayerState.playbackPosition.value
+                            }
+                            pendingSeekTargetMs = null
+                            sliderValue.floatValue = it
+                        }
+                    },
+                    onValueChangeFinished = {
+                        if (canSeek) {
+                            val targetMs = (sliderValue.floatValue * duration).toLong()
+                            PlayerState.seekTo(sliderValue.floatValue)
+                            isDragging.value = false
+                            pendingSeekTargetMs = targetMs
+                        }
+                    },
+                    style = Settings.shared.sliderStyle,
+                    isPlaying = isPlaying,
+                    color = MaterialTheme.colorScheme.primary,
+                    bufferedValueProvider = {
+                        if (duration > 0L) {
+                            (bufferedPosition.value.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                    },
+                    enabled = canSeek,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { sliderWidthPx = it.width }
+                            .semantics {
+                                contentDescription = playbackPositionDescription
+                            },
                 )
-                Text(formatDuration(duration), style = timeStyle, color = textSecondaryColor)
+            }
+            if (inlineTimes) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    // A minimum width keeps the slider still while the elapsed time ticks.
+                    Box(Modifier.widthIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
+                        PlayerProgressTime(
+                            positionProvider = displayPosition,
+                            style = timeStyle,
+                            color = textSecondaryColor,
+                        )
+                    }
+                    Box(Modifier.weight(1f).padding(horizontal = 12.dp)) { slider() }
+                    Text(
+                        formatDuration(duration),
+                        style = timeStyle,
+                        color = textSecondaryColor,
+                        modifier = Modifier.widthIn(min = 48.dp),
+                    )
+                }
+            } else {
+                slider()
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PlayerProgressTime(
+                        positionProvider = displayPosition,
+                        style = timeStyle,
+                        color = textSecondaryColor,
+                    )
+                    Text(formatDuration(duration), style = timeStyle, color = textSecondaryColor)
+                }
             }
         }
     }

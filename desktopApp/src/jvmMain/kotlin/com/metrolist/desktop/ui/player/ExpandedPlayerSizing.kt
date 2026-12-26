@@ -30,6 +30,16 @@ internal fun sidePanelWidth(
     windowWidth: Dp,
 ): Dp = if (tab == SidePanelTab.HIDDEN) 0.dp else (windowWidth * 0.26f).coerceIn(360.dp, 440.dp)
 
+/** Width of the transport and progress column in the bottom bar. */
+internal fun barControlsWidth(windowWidth: Dp): Dp = (windowWidth * 0.4f).coerceIn(360.dp, 640.dp)
+
+/** The largest cover that fits when the controls are in the bottom bar. */
+internal fun coverOnlyHeight(
+    width: Dp,
+    height: Dp,
+    ratio: Float,
+): Dp = minOf(height, width / ratio, MaxCoverWidth / ratio).coerceAtLeast(0.dp)
+
 /** Puts the controls beside or below the cover, whichever gives the clearly larger cover. */
 internal fun stageSize(
     width: Dp,

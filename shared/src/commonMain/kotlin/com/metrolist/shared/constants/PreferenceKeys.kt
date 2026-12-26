@@ -32,6 +32,7 @@ val CastVolumeStepKey = "castVolumeStep"
 val ShowPlayerCastButtonKey = "showPlayerCastButton"
 val DesktopPlayerLayoutKey = "desktopPlayerLayout"
 val DesktopPlayingFromKey = "desktopPlayingFrom"
+val DesktopPlayerBottomBarKey = "desktopPlayerBottomBar"
 val ShowPlayerCollapseButtonKey = "showPlayerCollapseButton"
 val ShowPlayerVideoButtonKey = "showPlayerVideoButton"
 
