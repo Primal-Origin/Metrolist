@@ -13,9 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,6 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,6 +45,7 @@ import com.metrolist.shared.generated.resources.action_like
 import com.metrolist.shared.generated.resources.cast
 import com.metrolist.shared.generated.resources.exit_fullscreen
 import com.metrolist.shared.generated.resources.fullscreen
+import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.mute
 import com.metrolist.shared.generated.resources.next
@@ -62,7 +66,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
-/** Title and artists with the like and more buttons. */
+/** Title and artists with the like and more buttons. [centred] puts one button on each side of the text. */
 @Composable
 internal fun TrackHeader(
     contentColor: Color,
@@ -70,22 +74,27 @@ internal fun TrackHeader(
     dialogs: PlayerDialogState,
     titleStyle: TextStyle,
     artistStyle: TextStyle,
+    centred: Boolean = false,
 ) {
     val track = PlayerState.currentTrack
+    val like: @Composable () -> Unit = {
+        val liked = track?.let { SongLikeState.isLikedAsState(it.id) } == true
+        ToolButton(
+            icon = if (liked) MetrolistIcons.Rounded.Favorite else MetrolistIcons.Rounded.FavoriteBorder,
+            label = stringResource(Res.string.action_like),
+            contentColor = contentColor,
+            active = liked,
+            onClick = { track?.let(PlayerState::toggleLike) },
+        )
+    }
     PlayerTrackHeader(
         currentTrack = track,
         textColor = contentColor,
         titleStyle = titleStyle,
         artistStyle = artistStyle,
+        leading = like.takeIf { centred },
         actions = {
-            val liked = track?.let { SongLikeState.isLikedAsState(it.id) } == true
-            ToolButton(
-                icon = if (liked) MetrolistIcons.Rounded.Favorite else MetrolistIcons.Rounded.FavoriteBorder,
-                label = stringResource(Res.string.action_like),
-                contentColor = contentColor,
-                active = liked,
-                onClick = { track?.let(PlayerState::toggleLike) },
-            )
+            if (!centred) like()
             PlayerMoreMenu(
                 playerMenu = menu,
                 dialogs = dialogs,
@@ -102,6 +111,9 @@ internal fun TrackHeader(
     )
 }
 
+private const val LOADER_SHARE = 0.62f
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun Transport(
     contentColor: Color,
@@ -143,7 +155,11 @@ internal fun Transport(
             contentAlignment = Alignment.Center,
         ) {
             if (PlayerState.isPlaybackLoading) {
-                CircularProgressIndicator(Modifier.size(26.dp), color = onContent, strokeWidth = 3.dp)
+                val loading = stringResource(Res.string.loading)
+                LoadingIndicator(
+                    modifier = Modifier.size(playSize * LOADER_SHARE).semantics { contentDescription = loading },
+                    color = onContent,
+                )
             } else {
                 Icon(
                     if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,

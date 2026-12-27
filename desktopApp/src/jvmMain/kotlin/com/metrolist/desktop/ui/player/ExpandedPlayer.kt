@@ -204,7 +204,7 @@ private fun WidePlayer(
     val controlsInBar = Settings.shared.desktopPlayerBottomBar
     val hairline = contentColor.copy(alpha = 0.08f)
     val panel: @Composable () -> Unit = {
-        SidePanel(tab, contentColor, Modifier.width(panelWidth).fillMaxHeight())
+        SidePanel(tab, contentColor, Modifier.width(panelWidth).fillMaxHeight(), mirrored = panelOnLeft)
     }
     val divider: @Composable () -> Unit = {
         Box(Modifier.width(1.dp).fillMaxHeight().background(hairline))
@@ -225,7 +225,7 @@ private fun WidePlayer(
                     dialogs = dialogs,
                     modifier = Modifier.fillMaxSize(),
                 )
-                // Close sits away from the panel, and the button that brings the panel back sits on its side.
+                // Close sits away from the panel. The button that brings the panel back takes the place of the panel's X.
                 if (!OsUtil.isWindows) {
                     CornerButton(
                         icon = MetrolistIcons.Rounded.KeyboardArrowDown,
@@ -235,7 +235,7 @@ private fun WidePlayer(
                         modifier = Modifier.align(if (panelOnLeft) Alignment.TopEnd else Alignment.TopStart),
                     )
                 }
-                if (!controlsInBar && !panelOpen) {
+                if (!panelOpen) {
                     CornerButton(
                         icon = MetrolistIcons.AutoMirrored.Outlined.QueueMusic,
                         label = stringResource(Res.string.desktop_player_show_panel),
@@ -247,7 +247,7 @@ private fun WidePlayer(
             }
             if (controlsInBar) {
                 Box(Modifier.fillMaxWidth().height(1.dp).background(hairline))
-                PlayerBar(contentColor, stageWidth, panelOpen, togglePanel, menu, dialogs, toggleWindowFullscreen)
+                PlayerBar(contentColor, stageWidth, menu, dialogs, toggleWindowFullscreen)
             }
         }
         if (panelOpen && !panelOnLeft) {

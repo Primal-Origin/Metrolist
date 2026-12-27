@@ -1,6 +1,5 @@
 package com.metrolist.desktop.ui.player
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,7 +47,7 @@ internal fun CompactPlayer(
                     Modifier.fillMaxSize().cursorContextMenu(menu).padding(start = 32.dp, end = 32.dp, top = 56.dp, bottom = 16.dp),
                 )
             } else {
-                SidePanel(tab, contentColor, Modifier.fillMaxSize().padding(top = 40.dp))
+                SidePanel(tab, contentColor, Modifier.fillMaxSize(), centred = true)
             }
             if (!OsUtil.isWindows) {
                 CornerButton(
@@ -70,11 +69,13 @@ internal fun CompactPlayer(
                 dialogs = dialogs,
                 titleStyle = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
                 artistStyle = MaterialTheme.typography.bodyMedium,
+                centred = true,
             )
             Spacer(Modifier.height(8.dp))
             PlayerProgressSection()
             if (!ListenTogetherState.isListenTogetherGuest()) Transport(contentColor, playSize = 56.dp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // No spacing: the tools row is often empty, and a gap before it would push the buttons off centre.
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 PanelChoice(SidePanelTab.LYRICS, tab, contentColor)
                 PanelChoice(SidePanelTab.QUEUE, tab, contentColor)
                 PlayerTools(contentColor, dialogs)

@@ -20,20 +20,13 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.desktop.state.playback.ListenTogetherState
 import com.metrolist.desktop.ui.components.PlayerDialogState
 import com.metrolist.desktop.ui.components.PlayerProgressSection
-import com.metrolist.shared.generated.resources.Res
-import com.metrolist.shared.generated.resources.desktop_player_hide_panel
-import com.metrolist.shared.generated.resources.desktop_player_show_panel
-import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
-import org.jetbrains.compose.resources.stringResource
 
 /** The track on the left, transport and progress in the middle, volume and tools on the right. */
 @Composable
 internal fun PlayerBar(
     contentColor: Color,
     barWidth: Dp,
-    panelOpen: Boolean,
-    togglePanel: () -> Unit,
     menu: CursorContextMenuState,
     dialogs: PlayerDialogState,
     toggleWindowFullscreen: () -> Unit,
@@ -64,13 +57,6 @@ internal fun PlayerBar(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ToolButton(
-                icon = MetrolistIcons.AutoMirrored.Outlined.QueueMusic,
-                label = stringResource(if (panelOpen) Res.string.desktop_player_hide_panel else Res.string.desktop_player_show_panel),
-                contentColor = contentColor,
-                active = panelOpen,
-                onClick = togglePanel,
-            )
             VolumeControl(contentColor, Modifier.weight(1f, fill = false))
             PlayerTools(contentColor, dialogs)
             FullscreenButton(contentColor, toggleWindowFullscreen)

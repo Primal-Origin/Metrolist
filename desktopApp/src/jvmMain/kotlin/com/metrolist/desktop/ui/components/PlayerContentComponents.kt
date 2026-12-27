@@ -250,7 +250,10 @@ fun PlayerTrackHeader(
     titleStyle: TextStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp, lineHeight = 32.sp),
     artistStyle: TextStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
     actions: (@Composable () -> Unit)? = null,
+    // A button before the text also centres the text between it and the actions.
+    leading: (@Composable () -> Unit)? = null,
 ) {
+    val centred = leading != null
     val fullscreenTextColor = LocalFullscreenArtworkTextColor.current
     val metadataColor by animateColorAsState(fullscreenTextColor ?: textColor, label = "PlayerMetadataColor")
     val onMetadataPlaced = LocalPlayerMetadataPlaced.current
@@ -258,8 +261,13 @@ fun PlayerTrackHeader(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(16.dp))
+        }
         Column(
             modifier = Modifier.weight(1f).onGloballyPositioned { onMetadataPlaced?.invoke(it) },
+            horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start,
         ) {
             Text(
                 currentTrack?.title ?: stringResource(Res.string.not_playing),
@@ -270,8 +278,7 @@ fun PlayerTrackHeader(
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
-                    Modifier
-                        .fillMaxWidth()
+                    (if (centred) Modifier else Modifier.fillMaxWidth())
                         .openAlbumOnClick(currentTrack)
                         .playbackMarquee(
                             iterations = if (UiState.videoFullscreenObscuresPlayer) 0 else 1,
@@ -290,6 +297,7 @@ fun PlayerTrackHeader(
                 style = artistStyle,
                 color = metadataColor.copy(alpha = if (fullscreenTextColor != null) 1f else 0.8f),
                 modifier = Modifier.fillMaxWidth(),
+                centered = centred,
             )
         }
 

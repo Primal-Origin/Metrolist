@@ -3,6 +3,7 @@ package com.metrolist.desktop.ui.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -35,57 +36,106 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import org.jetbrains.compose.resources.stringResource
 
-/** The column docked beside the cover. It draws no surface of its own, so it shares the player's background. */
+/**
+ * The column docked beside the cover, or filling a narrow window when [centred]. It draws no surface of its own,
+ * so it shares the player's background.
+ */
 @Composable
 internal fun SidePanel(
     tab: SidePanelTab,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    centred: Boolean = false,
+    mirrored: Boolean = false,
 ) {
     Column(modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
-        Row(Modifier.fillMaxWidth().height(48.dp).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            PanelTab(stringResource(Res.string.queue), tab == SidePanelTab.QUEUE, contentColor) {
-                ExpandedPlayerPanels.open(SidePanelTab.QUEUE)
-            }
-            Spacer(Modifier.width(24.dp))
-            PanelTab(stringResource(Res.string.lyrics), tab == SidePanelTab.LYRICS, contentColor) {
-                ExpandedPlayerPanels.open(SidePanelTab.LYRICS)
-            }
-            Spacer(Modifier.weight(1f))
-            val showLock = tab == SidePanelTab.QUEUE && !ListenTogetherState.isListenTogetherGuest()
-            if (showLock) {
-                val locked = Settings.shared.isQueueLocked
-                IconButton(onClick = { Settings.shared.isQueueLocked = !locked }) {
-                    Icon(
-                        if (locked) MetrolistIcons.Rounded.Lock else MetrolistIcons.Rounded.LockOpen,
-                        stringResource(if (locked) Res.string.unlock_queue else Res.string.lock_queue),
-                        tint = contentColor.copy(alpha = 0.7f),
-                    )
-                }
-            }
-            IconButton(onClick = ExpandedPlayerPanels::close) {
-                Icon(
-                    MetrolistIcons.Default.Close,
-                    stringResource(Res.string.desktop_player_hide_panel),
-                    tint = contentColor.copy(alpha = 0.7f),
-                )
-            }
-        }
+        PanelHeader(tab, contentColor, centred, mirrored)
         Spacer(Modifier.height(8.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (tab == SidePanelTab.LYRICS) {
-                // Smaller than the full screen lyrics, so several lines stay in view beside the cover.
+                // Smaller than the full screen lyrics, so several lines stay in view.
                 LyricsSection(
                     textSizeMultiplier = 0.65f,
-                    textPosition = "LEFT",
+                    textPosition = if (centred) "CENTER" else "LEFT",
                     allowProgressiveBlur = false,
                     // The current line sits in the upper part, leaving room to read what comes next.
                     anchorRatio = 0.25f,
                 )
             } else {
-                QueuePanel(contentColor)
+                QueuePanel(contentColor, centred)
             }
         }
+    }
+}
+
+/**
+ * The tabs and the close button, which stays on the outer edge of the window: on the right, or on the left when
+ * [mirrored]. A [centred] header holds its lock in the queue summary, to keep the tabs in the middle.
+ */
+@Composable
+private fun PanelHeader(
+    tab: SidePanelTab,
+    contentColor: Color,
+    centred: Boolean,
+    mirrored: Boolean,
+) {
+    val tabs: @Composable () -> Unit = {
+        Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            PanelTab(stringResource(Res.string.queue), tab == SidePanelTab.QUEUE, contentColor) {
+                ExpandedPlayerPanels.open(SidePanelTab.QUEUE)
+            }
+            PanelTab(stringResource(Res.string.lyrics), tab == SidePanelTab.LYRICS, contentColor) {
+                ExpandedPlayerPanels.open(SidePanelTab.LYRICS)
+            }
+        }
+    }
+    val close: @Composable () -> Unit = {
+        IconButton(onClick = ExpandedPlayerPanels::close) {
+            Icon(
+                MetrolistIcons.Default.Close,
+                stringResource(Res.string.desktop_player_hide_panel),
+                tint = contentColor.copy(alpha = 0.8f),
+            )
+        }
+    }
+    val lock: @Composable () -> Unit = {
+        if (tab == SidePanelTab.QUEUE) QueueLockButton(contentColor)
+    }
+
+    val height = Modifier.fillMaxWidth().height(48.dp)
+    if (centred) {
+        Box(height) {
+            Box(Modifier.align(Alignment.Center)) { tabs() }
+            Box(Modifier.align(Alignment.CenterEnd)) { close() }
+        }
+        return
+    }
+    Row(height, verticalAlignment = Alignment.CenterVertically) {
+        if (mirrored) {
+            close()
+            lock()
+            Spacer(Modifier.weight(1f))
+            tabs()
+        } else {
+            tabs()
+            Spacer(Modifier.weight(1f))
+            lock()
+            close()
+        }
+    }
+}
+
+/** Stops the queue from being reordered or trimmed by accident. Guests cannot edit it, so they get nothing. */
+@Composable
+internal fun QueueLockButton(contentColor: Color) {
+    if (ListenTogetherState.isListenTogetherGuest()) return
+    val locked = Settings.shared.isQueueLocked
+    IconButton(onClick = { Settings.shared.isQueueLocked = !locked }) {
+        Icon(
+            if (locked) MetrolistIcons.Rounded.Lock else MetrolistIcons.Rounded.LockOpen,
+            stringResource(if (locked) Res.string.unlock_queue else Res.string.lock_queue),
+            tint = contentColor.copy(alpha = 0.7f),
+        )
     }
 }
 

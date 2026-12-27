@@ -105,7 +105,10 @@ private val RowShape = RoundedCornerShape(8.dp)
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun QueuePanel(contentColor: Color) {
+internal fun QueuePanel(
+    contentColor: Color,
+    centred: Boolean = false,
+) {
     val queueState by PlayerState.queue.state.collectAsState()
     val metadataRevision by SongMetadataState.revision.collectAsState()
     val entries = queueState.entries
@@ -205,6 +208,7 @@ internal fun QueuePanel(contentColor: Color) {
                 entries = entries,
                 currentIndex = currentIndex,
                 contentColor = contentColor,
+                centred = centred,
                 jumpToCurrent =
                     if (currentIsOffscreen) {
                         { scope.launch { listState.animateScrollToItem(currentIndex) } }
@@ -296,6 +300,7 @@ private fun QueueSummary(
     entries: List<MusicQueueEntry>,
     currentIndex: Int,
     contentColor: Color,
+    centred: Boolean,
     jumpToCurrent: (() -> Unit)?,
 ) {
     val current = entries.getOrNull(currentIndex)?.song
@@ -321,8 +326,16 @@ private fun QueueSummary(
             if (upcoming.any { it == null }) null else upcoming.sumOf { it ?: 0L }
         }
 
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    val startPadding = if (centred) 0.dp else 8.dp
+    Row(
+        Modifier.fillMaxWidth().padding(start = startPadding, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // A centred summary has a button slot of equal width on each side, filled or not.
+        if (centred) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { QueueLockButton(contentColor) }
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start) {
             if (source != null) {
                 Text(
                     stringResource(Res.string.playing_from),
@@ -356,6 +369,8 @@ private fun QueueSummary(
                     tint = contentColor,
                 )
             }
+        } else if (centred) {
+            Spacer(Modifier.size(48.dp))
         }
     }
 }
