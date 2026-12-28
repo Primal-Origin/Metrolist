@@ -38,11 +38,12 @@ package() {
 
   # Upstream tunes the launcher for the least memory: a 384 MB heap, a stop-the-world collector and no
   # optimising compiler. This package trades memory for fewer pauses.
+  # It also runs under XWayland: with the native Wayland window, player buttons missed clicks in tiled windows.
   local cfg
   while IFS= read -r cfg; do
     sed -i \
       -e 's/^java-options=-Xms16m$/java-options=-Xms128m/' \
-      -e 's/^java-options=-Xmx384m$/java-options=-Xmx1g/' \
+      -e 's/^java-options=-Xmx384m$/java-options=-Xmx1g\njava-options=-Dmetrolist.useWayland=false/' \
       -e 's/^java-options=-XX:+UseSerialGC$/java-options=-XX:+UseG1GC\njava-options=-XX:MaxGCPauseMillis=20/' \
       -e 's/^java-options=-Dskiko\.gpu\.resourceCacheLimit=32m$/java-options=-Dskiko.gpu.resourceCacheLimit=256m/' \
       -e '/^java-options=-XX:\(NewRatio\|MaxNewSize\|MinHeapFreeRatio\|MaxHeapFreeRatio\|TieredStopAtLevel\|CICompilerCount\|InitialCodeCacheSize\|ReservedCodeCacheSize\)=/d' \
