@@ -1,6 +1,11 @@
 package com.metrolist.shared.cast
 
 import androidx.compose.runtime.snapshotFlow
+import com.metrolist.shared.cast.sendspin.SendspinCredentialStore
+import com.metrolist.shared.cast.sendspin.SendspinPairing
+import com.metrolist.shared.cast.sendspin.SendspinPlayerSession
+import com.metrolist.shared.cast.sendspin.SendspinSourceSession
+import com.metrolist.shared.cast.sendspin.isSendspinPath
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.utils.Logger
@@ -98,6 +103,7 @@ class JvmCastManager(
         scope.launch {
             snapshotFlow { settings.castEnabled }.collect { enabled ->
                 if (!enabled) {
+                    SendspinPairing.cancel()
                     stopDiscovery()
                     discoveryJob?.join()
                     operationLock.withLock {
@@ -173,6 +179,7 @@ class JvmCastManager(
         shouldCommit: () -> Boolean = { true },
     ): Boolean {
         var proxyOwnsMedia = false
+        val cancelCount = SendspinPairing.cancelCount
         try {
             return operationLock.withLock {
                 if (!settings.castEnabled || !shouldCommit()) return@withLock false
@@ -206,6 +213,7 @@ class JvmCastManager(
                                     localAddress,
                                     media,
                                     streamPort = streamPort,
+                                    progressiveMp4 = device.protocol == CastProtocol.DLNA,
                                     refreshResource = { current ->
                                         runBlocking { refreshCastResource(current, device.protocol, streamResolver()) }
                                     },
@@ -219,11 +227,14 @@ class JvmCastManager(
                                     CastProtocol.FCAST -> FcastSession(scope, receiverAddress, device.port, appVersion)
                                     CastProtocol.GOOGLE_CAST -> GoogleCastSession(scope, receiverAddress, device.port)
                                     CastProtocol.DLNA, CastProtocol.SONOS -> DlnaSession(scope, requireNotNull(device.endpoint))
+                                    CastProtocol.SENDSPIN -> SendspinPlayerSession(scope, device, sendspinCredentials())
+                                    CastProtocol.SENDSPIN_SERVER -> SendspinSourceSession(scope, device, sendspinCredentials(), appVersion)
                                 }
                             session = nextSession
                             nextProxy to nextSession
                         }
-                    if (!settings.castEnabled || !shouldCommit()) {
+                    // A disconnect that ran before the session existed could not cancel its pairing.
+                    if (!settings.castEnabled || !shouldCommit() || SendspinPairing.cancelCount != cancelCount) {
                         disconnectLocked(stopRemote = false)
                         return@withLock false
                     }
@@ -243,7 +254,7 @@ class JvmCastManager(
                     _state.value =
                         _state.value.copy(
                             status = CastConnectionStatus.CONNECTED,
-                            device = device,
+                            device = nextSession.state.value.movedTo ?: device,
                             isPlaying = autoplay,
                             isBuffering = nextSession.state.value.isBuffering,
                             positionMs = positionMs.coerceAtLeast(0L),
@@ -280,7 +291,7 @@ class JvmCastManager(
                                         ) {
                                             CastError.STREAM_PORT_UNAVAILABLE
                                         } else {
-                                            CastError.CONNECTION_FAILED
+                                            error.castErrorOr(CastError.CONNECTION_FAILED)
                                         }
                                     ).takeIf { shouldCommit() },
                                 mediaGeneration = nextMediaGeneration,
@@ -407,6 +418,7 @@ class JvmCastManager(
                         _state.value =
                             _state.value.copy(
                                 status = CastConnectionStatus.CONNECTED,
+                                device = activeSession.state.value.movedTo ?: device,
                                 isPlaying = autoplay,
                                 isBuffering = activeSession.state.value.isBuffering,
                                 positionMs = positionMs.coerceAtLeast(0L),
@@ -447,7 +459,7 @@ class JvmCastManager(
                     val lastState = _state.value
                     disconnectLocked(
                         stopRemote = false,
-                        finalState = lastState.afterDisconnect(CastError.PLAYBACK_FAILED, mediaGeneration),
+                        finalState = lastState.afterDisconnect(error.castErrorOr(CastError.PLAYBACK_FAILED), mediaGeneration),
                     )
                     false
                 }
@@ -488,6 +500,8 @@ class JvmCastManager(
     suspend fun setVolume(volume: Float) = control { it.setVolume(volume.coerceIn(0f, 1f)) }
 
     suspend fun disconnect(stopRemote: Boolean = true) {
+        // A cast that waits for a pairing code holds the lock until the user answers.
+        SendspinPairing.cancel()
         operationLock.withLock { disconnectLocked(stopRemote) }
     }
 
@@ -517,6 +531,8 @@ class JvmCastManager(
         mdnsDiscovery?.close()
         _state.value = CastState()
     }
+
+    private fun sendspinCredentials() = SendspinCredentialStore(settings)
 
     private fun watchStreamRequest(
         activeProxy: CastProxyServer,
@@ -598,7 +614,7 @@ class JvmCastManager(
                                 }
                                 disconnectLocked(
                                     stopRemote = false,
-                                    finalState = lastState.afterDisconnect(CastError.PLAYBACK_FAILED),
+                                    finalState = lastState.afterDisconnect(playback.failure ?: CastError.PLAYBACK_FAILED),
                                 )
                             }
                         }
@@ -607,7 +623,7 @@ class JvmCastManager(
                     _state.value =
                         _state.value.copy(
                             status = CastConnectionStatus.CONNECTED,
-                            device = device,
+                            device = playback.movedTo ?: device,
                             isPlaying = playback.isPlaying,
                             isBuffering = playback.isBuffering,
                             positionMs = playback.positionMs,
@@ -637,7 +653,7 @@ class JvmCastManager(
             val lastState = _state.value
             disconnectLocked(
                 stopRemote = false,
-                finalState = lastState.afterDisconnect(CastError.PLAYBACK_FAILED),
+                finalState = lastState.afterDisconnect(error.castErrorOr(CastError.PLAYBACK_FAILED)),
             )
         }
     }
@@ -847,9 +863,7 @@ class JvmCastManager(
                     .distinctBy { it.id }
             }
         val sonos = discovered.filter { it.protocol == CastProtocol.SONOS }
-        if (sonos.isEmpty()) return discovered
-        val groups = sonosGroupDevices(sonos) ?: return discovered
-        return discovered.filterNot { it.protocol == CastProtocol.SONOS } + groups
+        return discovered - sonos.toSet() + sonosGroupDevices(sonos)
     }
 
     private fun searchSsdp(localAddress: Inet4Address): List<String> {
@@ -928,6 +942,8 @@ internal fun CastState.afterDisconnect(
     copy(
         status = CastConnectionStatus.DISCONNECTED,
         device = null,
+        // The app resumes a playing track locally, which must not answer someone else starting music on the speaker.
+        isPlaying = isPlaying && error != CastError.RECEIVER_TAKEN_OVER,
         isBuffering = false,
         error = error,
         mediaGeneration = mediaGeneration,
@@ -949,6 +965,11 @@ fun mdnsCastDeviceId(
     serviceName: String,
 ): String = "${protocol.name.lowercase()}:$serviceName"
 
+/** The TXT keys that hold the friendly name and the location, which is a path for Sendspin and a URL for Sonos. */
+fun CastProtocol.mdnsNameKey(): String = if (isSendspin) "name" else "fn"
+
+fun CastProtocol.mdnsLocationKey(): String = if (isSendspin) "path" else "location"
+
 fun mdnsCastDevice(
     protocol: CastProtocol,
     serviceName: String,
@@ -958,10 +979,18 @@ fun mdnsCastDevice(
     location: String?,
 ): CastDevice? {
     val id = mdnsCastDeviceId(protocol, serviceName)
+    if (protocol.isSendspin && location?.let(::isSendspinPath) != true) return null
     val ipv4 = addresses.filterIsInstance<Inet4Address>()
     if (protocol != CastProtocol.SONOS) {
         val host = (ipv4.firstOrNull() ?: addresses.firstOrNull())?.hostAddress ?: return null
-        return CastDevice(id, friendlyName?.takeIf(String::isNotBlank) ?: serviceName, protocol, host, port)
+        return CastDevice(
+            id,
+            friendlyName?.takeIf(String::isNotBlank) ?: serviceName,
+            protocol,
+            host,
+            port,
+            location.takeIf { protocol.isSendspin },
+        )
     }
 
     // Sonos can advertise a different port for its control API and its UPnP description.

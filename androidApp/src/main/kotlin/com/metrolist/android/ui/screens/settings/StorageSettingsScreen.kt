@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -58,6 +57,7 @@ import com.metrolist.android.ui.player.CanvasCache
 import com.metrolist.android.utils.calculateDirectorySize
 import com.metrolist.android.utils.launchSafely
 import com.metrolist.shared.api.artwork.AnimatedArtworkService
+import com.metrolist.shared.api.artwork.DirectCanvasProvider
 import com.metrolist.shared.api.musicvideo.MusicVideoResolver
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.animated_artwork_cache
@@ -124,6 +124,7 @@ import com.metrolist.shared.ui.settings.StorageSliderRow
 import com.metrolist.shared.ui.settings.StorageSummary
 import com.metrolist.shared.ui.settings.StorageUsageRow
 import com.metrolist.shared.ui.settings.settingsPageSubtitle
+import com.metrolist.shared.ui.tv.PointerSelectionContainer
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -154,6 +155,7 @@ fun StorageSettingsScreen(
     val songDownloadManager: SongDownloadManager = koinInject()
     val musicVideoResolver: MusicVideoResolver = koinInject()
     val animatedArtworkService: AnimatedArtworkService = koinInject()
+    val directCanvasProvider: DirectCanvasProvider = koinInject()
 
     val songCacheTypeString = stringResource(Res.string.song_cache).lowercase()
     val imageCacheTypeString = stringResource(Res.string.image_cache).lowercase()
@@ -459,8 +461,9 @@ fun StorageSettingsScreen(
                 launchStorageOperation {
                     try {
                         withContext(Dispatchers.IO) {
-                            CanvasCache.get(context).clear()
                             animatedArtworkService.clearCache()
+                            directCanvasProvider.clearCache()
+                            CanvasCache.get(context).clear()
                         }
                         refreshStorageSizes()
                     } catch (e: CancellationException) {
@@ -602,7 +605,7 @@ fun StorageSettingsScreen(
         AlertDialog(
             onDismissRequest = { showCacheDirectory = false },
             title = { Text(stringResource(Res.string.song_cache_directory)) },
-            text = { SelectionContainer { Text(audioCacheManager.cacheDirectoryLabel()) } },
+            text = { PointerSelectionContainer { Text(audioCacheManager.cacheDirectoryLabel()) } },
             confirmButton = {
                 TextButton(
                     onClick = { showCacheDirectory = false },

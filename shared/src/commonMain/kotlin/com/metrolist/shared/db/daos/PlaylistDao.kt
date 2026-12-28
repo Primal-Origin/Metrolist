@@ -364,6 +364,14 @@ interface PlaylistDao {
         mappingIds.chunked(SQLITE_MAX_BIND_PARAMETERS - 1).forEach { deletePlaylistMappingsChunk(playlistId, it) }
     }
 
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM playlist_song_map WHERE playlistId = :playlistId AND (setVideoId IS NULL OR setVideoId = '') AND pendingAccountKey IS NULL)",
+    )
+    suspend fun hasUnresolvedPlaylistOccurrences(playlistId: String): Boolean
+
+    @Query("SELECT EXISTS(SELECT 1 FROM playlist_song_map WHERE playlistId = :playlistId AND pendingAccountKey IS NOT NULL)")
+    suspend fun hasPendingPlaylistAdds(playlistId: String): Boolean
+
     @Query("SELECT * FROM playlist_song_map WHERE pendingAccountKey = :accountKey ORDER BY playlistId, position")
     suspend fun pendingPlaylistAdds(accountKey: String): List<PlaylistSongMap>
 
@@ -378,6 +386,13 @@ interface PlaylistDao {
 
     @Query("SELECT * FROM playlist WHERE name = :name COLLATE NOCASE LIMIT 1")
     suspend fun findPlaylistByName(name: String): PlaylistEntity?
+
+    /** Prefers a playlist of the wanted kind when a local and a synced one share the name. */
+    @Query("SELECT * FROM playlist WHERE name = :name COLLATE NOCASE ORDER BY isLocal = :isLocal DESC, isEditable DESC LIMIT 1")
+    suspend fun findPlaylistByName(
+        name: String,
+        isLocal: Boolean,
+    ): PlaylistEntity?
 
     // Older imports used random IDs and kept the YouTube ID on local copies.
     @Query(

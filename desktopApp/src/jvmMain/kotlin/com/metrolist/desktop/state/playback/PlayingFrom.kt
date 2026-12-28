@@ -72,7 +72,10 @@ internal fun registeredName(
     songs: List<SongItem>,
     sources: Map<String, PlayingFrom.Source>,
 ): String? {
-    songs.firstNotNullOfOrNull { it.queuePlaylistId }?.let { id -> sources[id]?.let { return it.name } }
+    songs.firstNotNullOfOrNull { it.queuePlaylist }?.let { playlist ->
+        playlist.title?.takeIf { it.isNotBlank() }?.let { return it }
+        playlist.id?.let { id -> sources[id.removePrefix("VL")]?.let { return it.name } }
+    }
     if (songs.size < 2) return null
     return sources.values.lastOrNull { source -> songs.all { it.id in source.songIds } }?.name
 }

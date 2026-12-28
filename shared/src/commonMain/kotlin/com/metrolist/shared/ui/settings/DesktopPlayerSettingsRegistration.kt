@@ -23,7 +23,7 @@ internal fun SettingsUiRegistryBuilder.registerDesktopPlayerSettings(host: Share
         id = SettingsPageId.DESKTOP_PLAYER,
         title = stringResource(Res.string.desktop_player_settings),
         subtitle = stringResource(Res.string.desktop_player_settings_description),
-        icon = MetrolistIcons.Outlined.Computer,
+        icon = MetrolistIcons.Outlined.Devices,
         tone = SettingsTone.PURPLE,
     ) {
         group("desktopPlayer", "") {

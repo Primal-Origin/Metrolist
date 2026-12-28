@@ -124,6 +124,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
 import com.metrolist.shared.ui.navigation.widthBreakpoint
+import com.metrolist.shared.ui.player.PlayerArtworkCrop
 import com.metrolist.shared.ui.player.PlayerFullscreenArtworkBackground
 import com.metrolist.shared.ui.player.PlayerGradientBackground
 import com.metrolist.shared.ui.theme.getGradientColors
@@ -137,7 +138,6 @@ import kotlin.time.Duration.Companion.milliseconds
 fun FullscreenPlayerView(
     seedColor: Color,
     toggleFullscreen: () -> Unit,
-    onFocus: (() -> Unit)? = null,
     onBackgroundFocusChanged: (Boolean) -> Unit = {},
 ) {
     if (Settings.shared.desktopPlayerLayout) {
@@ -409,6 +409,14 @@ fun FullscreenPlayerView(
                         }
                     }
                 }
+                if (PlayerState.isReconnecting) {
+                    Text(
+                        stringResource(Res.string.playback_reconnecting),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = artworkIconTint.copy(alpha = 1f),
+                        modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
+                    )
+                }
             }
             if (queueDrawerOpen && !dockQueue) {
                 Box(
@@ -451,13 +459,6 @@ fun FullscreenPlayerView(
                     )
                 }
             }
-        }
-        if (PlayerState.isReconnecting) {
-            Text(
-                stringResource(Res.string.playback_reconnecting),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.align(Alignment.TopCenter).padding(8.dp),
-            )
         }
     }
 }
@@ -516,6 +517,7 @@ private fun BlurredArtworkBackdrop(modifier: Modifier = Modifier) {
         artworkPreview = PlayerState.artworkPreview,
         modifier = modifier.fillMaxSize(),
         contentScale = ContentScale.Crop,
+        maxDecodeWidth = 256,
         saturation = 1.25f,
         blur =
             ArtworkBlurStyle(
@@ -589,7 +591,7 @@ private fun BleedingArtwork(
                     url = url ?: "",
                     artworkPreview = PlayerState.artworkPreview.takeIf { url == PlayerState.currentArtworkUrl },
                     modifier = Modifier.fillMaxSize().alpha(if (hasAnimatedFrame) 0f else 1f),
-                    contentScale = ContentScale.Crop,
+                    contentScale = PlayerArtworkCrop,
                 )
             }
             AnimatedCover(

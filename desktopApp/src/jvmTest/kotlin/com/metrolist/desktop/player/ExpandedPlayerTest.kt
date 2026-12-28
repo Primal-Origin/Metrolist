@@ -9,6 +9,7 @@ import com.metrolist.desktop.ui.player.coverOnlyHeight
 import com.metrolist.desktop.ui.player.stageSize
 import com.metrolist.shared.model.AlbumTiny
 import com.metrolist.shared.model.ArtistTiny
+import com.metrolist.shared.model.QueuePlaylist
 import com.metrolist.shared.model.SongItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +29,7 @@ class ExpandedPlayerTest {
         thumbnail = null,
         artists = listOf(ArtistTiny(id = null, name = artist)),
         album = album?.let { AlbumTiny(id = null, name = it) },
-        queuePlaylistId = playlist,
+        queuePlaylist = playlist?.let { QueuePlaylist(id = it, title = null) },
     )
 
     @Test
@@ -64,6 +65,13 @@ class ExpandedPlayerTest {
         val songs = listOf(song("a", playlist = "PL1"), song("b", playlist = "PL1"))
 
         assertEquals("Mix", registeredName(songs, mapOf("PL1" to PlayingFrom.Source("Mix", setOf("a")))))
+    }
+
+    @Test
+    fun playlistTitleCarriedByTheQueueNeedsNoRegistration() {
+        val queued = song("a").copy(queuePlaylist = QueuePlaylist(id = "PL2", title = "Drive"))
+
+        assertEquals("Drive", registeredName(listOf(queued), emptyMap()))
     }
 
     @Test

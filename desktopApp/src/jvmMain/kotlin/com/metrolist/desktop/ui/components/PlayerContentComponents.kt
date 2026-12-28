@@ -29,15 +29,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -46,14 +49,15 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutBoundsHolder
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -103,13 +107,16 @@ import com.metrolist.shared.generated.resources.view_album
 import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.previewAspectRatio
+import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongLikeState
+import com.metrolist.shared.ui.components.CrossfadeArtwork
 import com.metrolist.shared.ui.components.DesktopPlayerConnectedButtonGroup
 import com.metrolist.shared.ui.components.LiveBadge
+import com.metrolist.shared.ui.components.LocalPlayerControlAlpha
 import com.metrolist.shared.ui.components.PlayerControlColors
 import com.metrolist.shared.ui.components.PlayerGroupToggleButton
 import com.metrolist.shared.ui.components.PlayerLikeShareButtons
@@ -120,6 +127,8 @@ import com.metrolist.shared.ui.components.VintagePlayerControls
 import com.metrolist.shared.ui.components.VintagePlayerControlsText
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.components.playbackMarquee
+import com.metrolist.shared.ui.components.playerControlAlpha
+import com.metrolist.shared.ui.components.playerControlBlend
 import com.metrolist.shared.ui.components.sliders.MetroProgressTransitionState
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
@@ -220,6 +229,16 @@ fun FullscreenArtwork(
         contentAlignment = Alignment.Center,
     ) {
         var hasAnimatedFrame by remember(PlayerState.animatedCoverUrl) { mutableStateOf(false) }
+        val mix = PlayerState.mix.collectAsState()
+        val nextArtworkUrl by remember(currentTrack?.id) {
+            derivedStateOf {
+                mix.value
+                    ?.nextSong
+                    ?.takeIf { it.id != currentTrack?.id }
+                    ?.previewThumbnailUrl
+            }
+        }
+        val contentScale = if (Settings.shared.cropAlbumArt) ContentScale.Crop else ContentScale.Fit
         AsyncImage(
             url = PlayerState.currentArtworkUrl ?: "",
             artworkPreview = PlayerState.artworkPreview,
@@ -227,12 +246,24 @@ fun FullscreenArtwork(
             modifier =
                 Modifier
                     .fillMaxSize()
-                    .alpha(if (hasAnimatedFrame) 0f else 1f)
+                    .alpha(if (hasAnimatedFrame || nextArtworkUrl != null) 0f else 1f)
                     .clip(shape),
-            contentScale = if (Settings.shared.cropAlbumArt) ContentScale.Crop else ContentScale.Fit,
+            contentScale = contentScale,
         )
+        if (nextArtworkUrl != null) {
+            CrossfadeArtwork(
+                currentUrl = PlayerState.currentArtworkUrl,
+                nextUrl = nextArtworkUrl,
+                progress = { mix.value?.progress ?: 0f },
+                contentDescription = null,
+                contentScale = contentScale,
+                modifier = Modifier.fillMaxSize().clip(shape),
+                mix = true,
+            )
+        }
         AnimatedCover(
-            url = PlayerState.animatedCoverUrl,
+            // A blend shows both still covers, so the animated one makes room and stops decoding.
+            url = PlayerState.animatedCoverUrl.takeIf { nextArtworkUrl == null },
             active = PlayerState.isPlaying && !UiState.videoFullscreenObscuresPlayer,
             modifier = Modifier.fillMaxSize().clip(shape),
             contentScale = ContentScale.Crop,
@@ -241,6 +272,10 @@ fun FullscreenArtwork(
         Box(Modifier.matchParentSize().clip(shape), content = overlay)
     }
 }
+
+// The title keeps scrolling while any part of it shows (the check needs more than this fraction), so it only stops once
+// scrolled fully out of view.
+private const val TITLE_MIN_FRACTION_VISIBLE = 0f
 
 @Composable
 fun PlayerTrackHeader(
@@ -252,8 +287,11 @@ fun PlayerTrackHeader(
     actions: (@Composable () -> Unit)? = null,
     // A button before the text also centres the text between it and the actions.
     leading: (@Composable () -> Unit)? = null,
+    titleViewport: LayoutBoundsHolder? = null,
 ) {
     val centred = leading != null
+    // The stacked layout scrolls the title out of view for the lyrics, where the repeating marquee would keep repainting it.
+    var titleVisible by remember { mutableStateOf(false) }
     val fullscreenTextColor = LocalFullscreenArtworkTextColor.current
     val metadataColor by animateColorAsState(fullscreenTextColor ?: textColor, label = "PlayerMetadataColor")
     val onMetadataPlaced = LocalPlayerMetadataPlaced.current
@@ -266,7 +304,7 @@ fun PlayerTrackHeader(
             Spacer(Modifier.width(16.dp))
         }
         Column(
-            modifier = Modifier.weight(1f).onGloballyPositioned { onMetadataPlaced?.invoke(it) },
+            modifier = Modifier.weight(1f).onGloballyPositioned { onMetadataPlaced?.invoke(it) }.playerControlAlpha(),
             horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start,
         ) {
             Text(
@@ -279,9 +317,13 @@ fun PlayerTrackHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier =
                     (if (centred) Modifier else Modifier.fillMaxWidth())
+                        .onVisibilityChanged(
+                            minFractionVisible = TITLE_MIN_FRACTION_VISIBLE,
+                            viewportBounds = titleViewport,
+                        ) { titleVisible = it }
                         .openAlbumOnClick(currentTrack)
                         .playbackMarquee(
-                            iterations = if (UiState.videoFullscreenObscuresPlayer) 0 else 1,
+                            iterations = if (titleVisible && !UiState.videoFullscreenObscuresPlayer) Int.MAX_VALUE else 0,
                             initialDelayMillis = 2000,
                             velocity = 30.dp,
                         ),
@@ -318,7 +360,9 @@ private fun PlayerDisplayHeader(
     scale: Float,
     buttonHeight: Dp,
     actions: (@Composable () -> Unit)?,
+    titleViewport: LayoutBoundsHolder?,
 ) {
+    var titleVisible by remember { mutableStateOf(false) }
     val titleStyle = MaterialTheme.typography.displayLargeEmphasized
     val artistStyle = MaterialTheme.typography.headlineSmall
     val artistScale = scale.coerceIn(0.75f, 1.5f)
@@ -338,10 +382,15 @@ private fun PlayerDisplayHeader(
             overflow = TextOverflow.Ellipsis,
             modifier =
                 Modifier
+                    .playerControlAlpha()
                     .fillMaxWidth()
+                    .onVisibilityChanged(
+                        minFractionVisible = TITLE_MIN_FRACTION_VISIBLE,
+                        viewportBounds = titleViewport,
+                    ) { titleVisible = it }
                     .openAlbumOnClick(currentTrack)
                     .playbackMarquee(
-                        iterations = if (UiState.videoFullscreenObscuresPlayer) 0 else 1,
+                        iterations = if (titleVisible && !UiState.videoFullscreenObscuresPlayer) Int.MAX_VALUE else 0,
                         initialDelayMillis = 2000,
                         // Larger text needs more speed to scroll by in a similar time.
                         velocity = (60.dp * scale).coerceAtLeast(30.dp),
@@ -358,7 +407,7 @@ private fun PlayerDisplayHeader(
                 initialDelayMillis = 2000,
                 style = artistStyle.copy(fontSize = artistStyle.fontSize * artistScale, lineHeight = artistStyle.lineHeight * artistScale),
                 color = textColor.copy(alpha = 0.8f),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).playerControlAlpha(),
             )
             Spacer(Modifier.width(16.dp))
             if (actions != null) {
@@ -433,7 +482,8 @@ fun PlayerMoreMenu(
                     Modifier
                         .width(height + 8.dp)
                         .semantics { contentDescription = moreDescription }
-                        .navigationPopupSource(),
+                        .navigationPopupSource()
+                        .playerControlBlend(),
             ) {
                 Icon(
                     MetrolistIcons.Default.MoreVert,
@@ -476,7 +526,7 @@ fun PlayerTransportControls(
     labelStyle: TextStyle = MaterialTheme.typography.titleLarge,
 ) {
     if (Settings.shared.playerType == PlayerType.CLASSIC) {
-        ClassicPlayerTransportControls(isPlaying, buttonHeight, modifier)
+        ClassicPlayerTransportControls(isPlaying, buttonHeight, modifier.playerControlAlpha())
     } else if (Settings.shared.playerType == PlayerType.VINTAGE) {
         VintagePlayerControls(
             text =
@@ -502,7 +552,7 @@ fun PlayerTransportControls(
             iconSize = 64.dp,
             playIconSize = 72.dp,
             spacing = 28.dp,
-            modifier = modifier,
+            modifier = modifier.playerControlAlpha(),
         )
     } else {
         PlayerPrimaryControls(
@@ -702,6 +752,8 @@ fun PlayerCoreContent(
     bleedsArtwork: Boolean = false,
     toggleWindowFullscreen: () -> Unit,
     lyrics: (@Composable () -> Unit)? = null,
+    // The scrolling area that can hide the title; null means the window.
+    titleViewport: LayoutBoundsHolder? = null,
 ) {
     val playerMenu = rememberCursorContextMenuState()
     val dialogs = remember { PlayerDialogState() }
@@ -757,6 +809,8 @@ fun PlayerCoreContent(
         val overflowActions = overflow.map { it.menuAction(dialogs, toggleWindowFullscreen, playerMenu::dismiss) }
         // A short window has no room for artwork, but the lyrics in its place still need some.
         val minLyricsHeight by animateDpAsState(if (lyrics != null) 200.dp else 0.dp)
+        val controlsAlpha = rememberUpdatedState(abs(2f * sideBySideFraction - 1f).coerceIn(0f, 1f))
+        val controlsAlphaProvider = remember { { controlsAlpha.value } }
         val content = @Composable {
             FullscreenArtwork(
                 currentTrack,
@@ -764,85 +818,86 @@ fun PlayerCoreContent(
                 visible = !LocalFullscreenArtworkIsStacked.current && !bleedsArtwork,
             )
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.graphicsLayer { alpha = abs(2f * sideBySideFraction - 1f).coerceIn(0f, 1f) },
-            ) {
-                ActiveLyricsLine(modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-
-                Spacer(
-                    Modifier.height(
-                        when {
-                            wideControls -> 16.dp * wideScale
-                            isClassic -> 24.dp * scale
-                            else -> 54.dp * scale
-                        },
-                    ),
-                )
-
-                val textColor = playerContentColor()
-                val headerActions: (@Composable () -> Unit)? =
-                    if (isClassic && !isListenTogetherGuest) {
-                        { ClassicPlayerHeaderActions(playerMenu, dialogs, overflowActions) }
-                    } else {
-                        null
-                    }
-                if (wideControls) {
-                    PlayerDisplayHeader(currentTrack, textColor, wideScale, buttonHeight, headerActions)
-                } else {
-                    PlayerTrackHeader(currentTrack, textColor, actions = headerActions)
-                }
-
-                Spacer(Modifier.height(if (wideControls) 28.dp * wideScale else 8.dp * scale))
-
-                val timeStyle = MaterialTheme.typography.bodyMedium
-                PlayerProgressSection(
-                    if (wideControls) {
-                        val fontSize = (18f * wideScale).coerceIn(timeStyle.fontSize.value, 24f)
-                        timeStyle.copy(fontSize = fontSize.sp, lineHeight = 1.4.em)
-                    } else {
-                        timeStyle
-                    },
-                )
-
-                if (!isListenTogetherGuest) {
-                    Spacer(Modifier.height(if (wideControls) 24.dp * wideScale else 14.dp * scale))
-
-                    val fillWidth = isClassic || wideControls
-                    val transportHeight =
-                        if (wideControls) (112.dp * wideScale).coerceIn(56.dp, 136.dp) else (65.dp * scale).coerceAtLeast(52.dp)
-                    val labelStyle = MaterialTheme.typography.titleLarge
-                    PlayerTransportControls(
-                        buttonHeight = transportHeight,
-                        iconSize = transportHeight * 0.5f,
-                        labelStyle =
-                            labelStyle.copy(
-                                fontSize = maxOf(transportHeight.value * 0.34f, labelStyle.fontSize.value).sp,
-                                lineHeight = 1.2.em,
-                            ),
-                        modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(298.dp * scale.coerceAtLeast(0.8f)),
-                    )
-                }
-
-                Spacer(
-                    Modifier.height(
-                        when {
-                            wideControls -> 28.dp * wideScale
-                            isClassic -> 20.dp * scale
-                            else -> 42.dp * scale
-                        },
-                    ),
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            CompositionLocalProvider(LocalPlayerControlAlpha provides controlsAlphaProvider) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    PlayerSecondaryButtons(dialogs, toggleWindowFullscreen, buttonHeight, overflow, Modifier.weight(1f))
-                    if (showsMoreButton) PlayerMoreMenu(playerMenu, dialogs, buttonHeight, overflowActions)
+                    ActiveLyricsLine(modifier = Modifier.fillMaxWidth().padding(top = 8.dp).playerControlAlpha())
+
+                    Spacer(
+                        Modifier.height(
+                            when {
+                                wideControls -> 16.dp * wideScale
+                                isClassic -> 24.dp * scale
+                                else -> 54.dp * scale
+                            },
+                        ),
+                    )
+
+                    val textColor = playerContentColor()
+                    val headerActions: (@Composable () -> Unit)? =
+                        if (isClassic && !isListenTogetherGuest) {
+                            { Box(Modifier.playerControlAlpha()) { ClassicPlayerHeaderActions(playerMenu, dialogs, overflowActions) } }
+                        } else {
+                            null
+                        }
+                    if (wideControls) {
+                        PlayerDisplayHeader(currentTrack, textColor, wideScale, buttonHeight, headerActions, titleViewport)
+                    } else {
+                        PlayerTrackHeader(currentTrack, textColor, actions = headerActions, titleViewport = titleViewport)
+                    }
+
+                    Spacer(Modifier.height(if (wideControls) 28.dp * wideScale else 8.dp * scale))
+
+                    val timeStyle = MaterialTheme.typography.bodyMedium
+                    PlayerProgressSection(
+                        if (wideControls) {
+                            val fontSize = (18f * wideScale).coerceIn(timeStyle.fontSize.value, 24f)
+                            timeStyle.copy(fontSize = fontSize.sp, lineHeight = 1.4.em)
+                        } else {
+                            timeStyle
+                        },
+                    )
+
+                    if (!isListenTogetherGuest) {
+                        Spacer(Modifier.height(if (wideControls) 24.dp * wideScale else 14.dp * scale))
+
+                        val fillWidth = isClassic || wideControls
+                        val transportHeight =
+                            if (wideControls) (112.dp * wideScale).coerceIn(56.dp, 136.dp) else (65.dp * scale).coerceAtLeast(52.dp)
+                        val labelStyle = MaterialTheme.typography.titleLarge
+                        PlayerTransportControls(
+                            buttonHeight = transportHeight,
+                            iconSize = transportHeight * 0.5f,
+                            labelStyle =
+                                labelStyle.copy(
+                                    fontSize = maxOf(transportHeight.value * 0.34f, labelStyle.fontSize.value).sp,
+                                    lineHeight = 1.2.em,
+                                ),
+                            modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier.width(298.dp * scale.coerceAtLeast(0.8f)),
+                        )
+                    }
+
+                    Spacer(
+                        Modifier.height(
+                            when {
+                                wideControls -> 28.dp * wideScale
+                                isClassic -> 20.dp * scale
+                                else -> 42.dp * scale
+                            },
+                        ),
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PlayerSecondaryButtons(dialogs, toggleWindowFullscreen, buttonHeight, overflow, Modifier.weight(1f))
+                        if (showsMoreButton) PlayerMoreMenu(playerMenu, dialogs, buttonHeight, overflowActions)
+                    }
+                    if (isClassic) Box(Modifier.playerControlAlpha()) { ClassicPlayerBottomBar(dialogs) }
                 }
-                if (isClassic) ClassicPlayerBottomBar(dialogs)
             }
 
             if (lyrics != null) lyrics()
@@ -962,7 +1017,7 @@ fun PlayerProgressSection(
     val currentOccurrenceId = PlayerState.currentTrackOccurrenceId
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().playerControlAlpha(),
     ) {
         if (isLive) {
             val position = rememberPlaybackSecondPosition()
@@ -974,7 +1029,7 @@ fun PlayerProgressSection(
             )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.Absolute.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 LiveBadge()
@@ -1042,7 +1097,12 @@ fun PlayerProgressSection(
                 )
             }
             if (inlineTimes) {
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // The slider always runs left to right, so the times keep their sides in right-to-left layouts.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Absolute.Left,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     // A minimum width keeps the slider still while the elapsed time ticks.
                     Box(Modifier.widthIn(min = 48.dp), contentAlignment = Alignment.CenterEnd) {
                         PlayerProgressTime(
@@ -1063,7 +1123,7 @@ fun PlayerProgressSection(
                 slider()
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.Absolute.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PlayerProgressTime(
