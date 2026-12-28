@@ -18,10 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.*
-import com.metrolist.shared.generated.resources.desktop_player_bottom_bar
-import com.metrolist.shared.generated.resources.desktop_player_layout
-import com.metrolist.shared.generated.resources.desktop_player_lyrics_below_cover
-import com.metrolist.shared.generated.resources.desktop_player_panel_left
 import com.metrolist.shared.settings.AndroidRefreshRateMode
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.AppLayout
@@ -691,31 +687,6 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
             tone = SettingsTone.ROSE,
         ) {
             group("layout", stringResource(Res.string.layout)) {
-                if (host.platform == SettingsPlatform.DESKTOP) {
-                    switch(
-                        id = "desktopPlayerLayout",
-                        title = stringResource(Res.string.desktop_player_layout),
-                        checked = settings.desktopPlayerLayout,
-                    ) { settings.desktopPlayerLayout = it }
-                    switch(
-                        id = "desktopPlayerBottomBar",
-                        title = stringResource(Res.string.desktop_player_bottom_bar),
-                        checked = settings.desktopPlayerBottomBar,
-                        enabled = settings.desktopPlayerLayout,
-                    ) { settings.desktopPlayerBottomBar = it }
-                    switch(
-                        id = "desktopPlayerPanelLeft",
-                        title = stringResource(Res.string.desktop_player_panel_left),
-                        checked = settings.desktopPlayerPanelLeft,
-                        enabled = settings.desktopPlayerLayout,
-                    ) { settings.desktopPlayerPanelLeft = it }
-                    switch(
-                        id = "desktopPlayerLyricsBelowCover",
-                        title = stringResource(Res.string.desktop_player_lyrics_below_cover),
-                        checked = settings.desktopPlayerLyricsBelowCover,
-                        enabled = settings.desktopPlayerLayout,
-                    ) { settings.desktopPlayerLyricsBelowCover = it }
-                }
                 if (host.platform != SettingsPlatform.DESKTOP) {
                     switch(
                         id = "showPlayerCollapseButton",

@@ -517,6 +517,10 @@
     <string name="audio_quality_high">High</string>
     <!-- Translators: Option or section label for audio quality low in the settings. -->
     <string name="audio_quality_low">Low</string>
+    <!-- Translators: Title of the settings page for the expanded desktop player. -->
+    <string name="desktop_player_settings">Desktop player</string>
+    <!-- Translators: Summary under the desktop player settings page title. -->
+    <string name="desktop_player_settings_description">Layout, controls, queue and lyrics placement</string>
     <!-- Translators: Setting that switches the expanded desktop player to a cover, controls and side panel layout. -->
     <string name="desktop_player_layout">Desktop player layout</string>
     <!-- Translators: Setting that moves the expanded player’s controls into a bar along the bottom of the window. -->
