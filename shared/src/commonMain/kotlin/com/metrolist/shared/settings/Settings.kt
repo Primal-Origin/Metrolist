@@ -97,6 +97,10 @@ import com.metrolist.shared.constants.DesktopPlayerPanelOpenKey
 import com.metrolist.shared.constants.DesktopPlayingFromKey
 import com.metrolist.shared.constants.DesktopQueuePaneWidthKey
 import com.metrolist.shared.constants.DesktopRenderBackendKey
+import com.metrolist.shared.constants.DesktopShellPlayerBarKey
+import com.metrolist.shared.constants.DesktopShellTopBarKey
+import com.metrolist.shared.constants.DesktopSidebarFoldedKey
+import com.metrolist.shared.constants.DesktopSidebarKey
 import com.metrolist.shared.constants.DesktopStoppedDownloadIdsJsonKey
 import com.metrolist.shared.constants.DesktopWindowPlacementKey
 import com.metrolist.shared.constants.DesktopWindowPositionKey
@@ -474,6 +478,10 @@ class Settings(
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
     var desktopPlayerLayout by preference(DesktopPlayerLayoutKey, true)
+    var desktopSidebar by preference(DesktopSidebarKey, true)
+    var desktopSidebarFolded by preference(DesktopSidebarFoldedKey, false)
+    var desktopShellTopBar by preference(DesktopShellTopBarKey, true)
+    var desktopShellPlayerBar by preference(DesktopShellPlayerBarKey, true)
     var desktopPlayingFrom by preference(DesktopPlayingFromKey, "")
     var desktopPlayerBottomBar by preference(DesktopPlayerBottomBarKey, true)
     var desktopPlayerPanelLeft by preference(DesktopPlayerPanelLeftKey, false)

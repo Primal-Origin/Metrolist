@@ -59,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -95,6 +96,8 @@ import com.metrolist.desktop.ui.components.VideoMiniViewer
 import com.metrolist.desktop.ui.components.deviceConnectSideSheetWidth
 import com.metrolist.desktop.ui.components.transitionEditorSideSheetWidth
 import com.metrolist.desktop.ui.player.ExpandedPlayerPanels
+import com.metrolist.desktop.ui.shell.ShellPlayerBar
+import com.metrolist.desktop.ui.shell.SidebarScaffold
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.desktop_navigation_together
@@ -166,6 +169,7 @@ private fun DesktopNavigationScaffold(
     adaptiveLayout: AdaptiveLayout,
     colorScheme: ColorScheme,
     onLibraryReselect: () -> Unit,
+    homeInTopBar: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -192,19 +196,38 @@ private fun DesktopNavigationScaffold(
             )
         }
 
+    val onSelect: (String) -> Unit = select@{ id ->
+        val destination = screenForNavigationId(id) ?: return@select
+        val reselectLibrary =
+            destination == Screen.Library && DesktopNavigation.navigator.state.topLevelRoute == Screen.Library
+        selectedNavId = id
+        searchText = ""
+        DesktopNavigation.navigate(destination)
+        if (reselectLibrary) onLibraryReselect()
+    }
+
+    // Moving the pages between the two scaffolds keeps their state.
+    val latestContent by rememberUpdatedState(content)
+    val pages = remember { movableContentOf { latestContent() } }
+
+    // The sidebar has no editor of its own, so editing falls back to the rail that does.
+    if (Settings.shared.desktopSidebar && isNavigationRail && !LibraryState.isEditingSidebar) {
+        Box(modifier.fillMaxSize()) {
+            SidebarScaffold(
+                navItems = allItems.filter { it.visible && !(homeInTopBar && it.key == NavigationId.HOME) },
+                selectedKey = selectedNavId,
+                onSelect = onSelect,
+                content = pages,
+            )
+        }
+        return
+    }
+
     AdaptiveNavigationScaffold(
         layout = adaptiveLayout,
         items = allItems,
         selectedKey = selectedNavId,
-        onSelect = { id ->
-            val destination = screenForNavigationId(id) ?: return@AdaptiveNavigationScaffold
-            val reselectLibrary =
-                destination == Screen.Library && DesktopNavigation.navigator.state.topLevelRoute == Screen.Library
-            selectedNavId = id
-            searchText = ""
-            DesktopNavigation.navigate(destination)
-            if (reselectLibrary) onLibraryReselect()
-        },
+        onSelect = onSelect,
         modifier = modifier.fillMaxSize(),
         navigationSuiteColors =
             NavigationSuiteDefaults.colors(
@@ -260,9 +283,8 @@ private fun DesktopNavigationScaffold(
                 }
             LibraryState.saveSidebarNavItems(newList)
         },
-    ) {
-        content()
-    }
+        content = pages,
+    )
 }
 
 @Composable
@@ -372,6 +394,10 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
             adaptiveLayout = adaptiveLayout,
             colorScheme = colorScheme,
             onLibraryReselect = { activeLibraryGridState.requestScrollToItem(0) },
+            homeInTopBar =
+                !playerInTopBar &&
+                    Settings.shared.desktopShellTopBar &&
+                    adaptiveLayout.widthBreakpoint >= AdaptiveWidthBreakpoint.MEDIUM,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             Column(Modifier.fillMaxSize()) {
@@ -392,7 +418,11 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
         if (!playerInTopBar && PlayerState.currentTrack != null) {
             DesktopPlayerVisibility(visible = !PlayerState.isExpanded) {
                 PlayerControlColors {
-                    StandardBottomPlayer(MaterialTheme.colorScheme, toggleWindowFullscreen)
+                    if (Settings.shared.desktopShellPlayerBar) {
+                        ShellPlayerBar()
+                    } else {
+                        StandardBottomPlayer(MaterialTheme.colorScheme, toggleWindowFullscreen)
+                    }
                 }
             }
         }

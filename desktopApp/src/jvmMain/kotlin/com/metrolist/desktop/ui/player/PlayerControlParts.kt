@@ -59,6 +59,7 @@ import com.metrolist.shared.generated.resources.video_viewer
 import com.metrolist.shared.model.RepeatMode
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.SongLikeState
+import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.isLikedAsState
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.menu.CursorContextMenuState
@@ -75,6 +76,8 @@ internal fun TrackHeader(
     titleStyle: TextStyle,
     artistStyle: TextStyle,
     centred: Boolean = false,
+    overflowActions: List<PlayerMenuAction> = emptyList(),
+    showLike: Boolean = true,
 ) {
     val track = PlayerState.currentTrack
     val like: @Composable () -> Unit = {
@@ -94,10 +97,11 @@ internal fun TrackHeader(
         artistStyle = artistStyle,
         leading = like.takeIf { centred },
         actions = {
-            if (!centred) like()
+            if (!centred && showLike) like()
             PlayerMoreMenu(
                 playerMenu = menu,
                 dialogs = dialogs,
+                overflowActions = overflowActions,
                 content = {
                     ToolButton(
                         icon = MetrolistIcons.Rounded.MoreVert,
@@ -118,22 +122,26 @@ private const val LOADER_SHARE = 0.62f
 internal fun Transport(
     contentColor: Color,
     playSize: Dp,
+    showModes: Boolean = true,
+    modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
     val isPlaying = PlayerState.isPlaying
     val repeatMode = PlayerState.repeatMode
     val onContent = if (contentColor.luminance() > 0.5f) Color.Black else Color.White
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(if (showModes) 16.dp else 0.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ModeButton(
-            icon = MetrolistIcons.Rounded.Shuffle,
-            label = stringResource(Res.string.shuffle),
-            active = PlayerState.shuffleEnabled,
-            contentColor = contentColor,
-            onClick = PlayerState::toggleShuffle,
-        )
+        if (showModes) {
+            ModeButton(
+                icon = MetrolistIcons.Rounded.Shuffle,
+                label = stringResource(Res.string.shuffle),
+                active = PlayerState.shuffleEnabled,
+                contentColor = contentColor,
+                onClick = PlayerState::toggleShuffle,
+            )
+        }
         IconButton(
             onClick = { PlayerState.skipPrevious() },
             enabled = PlayerState.canSkipPrevious,
@@ -172,13 +180,15 @@ internal fun Transport(
         IconButton(onClick = { PlayerState.skipNext() }, modifier = Modifier.size(48.dp)) {
             Icon(MetrolistIcons.Rounded.SkipNext, stringResource(Res.string.next), Modifier.size(32.dp), tint = contentColor)
         }
-        ModeButton(
-            icon = if (repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
-            label = stringResource(Res.string.repeat),
-            active = repeatMode != RepeatMode.OFF,
-            contentColor = contentColor,
-            onClick = PlayerState::cycleRepeatMode,
-        )
+        if (showModes) {
+            ModeButton(
+                icon = if (repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
+                label = stringResource(Res.string.repeat),
+                active = repeatMode != RepeatMode.OFF,
+                contentColor = contentColor,
+                onClick = PlayerState::cycleRepeatMode,
+            )
+        }
     }
 }
 
@@ -296,6 +306,7 @@ internal fun CornerButton(
 internal fun VolumeControl(
     contentColor: Color,
     modifier: Modifier = Modifier,
+    showSlider: Boolean = true,
 ) {
     val volume = PlayerState.volume
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -317,6 +328,7 @@ internal fun VolumeControl(
                 }
             },
         )
+        if (!showSlider) return@Row
         Box(
             Modifier
                 .widthIn(max = 104.dp)

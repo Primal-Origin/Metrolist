@@ -835,7 +835,7 @@ fun StandardBottomPlayer(
 }
 
 @Composable
-private fun PlayerBarCover(size: Dp) {
+internal fun PlayerBarCover(size: Dp) {
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
     val overlayAlpha by animateFloatAsState(

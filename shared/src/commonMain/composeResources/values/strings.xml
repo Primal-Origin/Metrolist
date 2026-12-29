@@ -552,6 +552,18 @@
     <string name="desktop_player_panel_left">Queue and lyrics on the left</string>
     <!-- Translators: Setting that shows the current lyric line under the album cover instead of on it. -->
     <string name="desktop_player_lyrics_below_cover">Current lyric below the cover</string>
+    <!-- Translators: Setting that replaces the navigation rail with a sidebar listing saved playlists, albums and artists. -->
+    <string name="desktop_sidebar_setting">Library sidebar</string>
+    <!-- Translators: Summary under the library sidebar setting. -->
+    <string name="desktop_sidebar_setting_description">Playlists, albums and artists beside every page</string>
+    <!-- Translators: Setting that puts Home and Settings buttons on either side of a centred search field. -->
+    <string name="desktop_top_bar_setting">Centred top bar</string>
+    <!-- Translators: Summary under the centred top bar setting. -->
+    <string name="desktop_top_bar_setting_description">Home and Settings beside the search field</string>
+    <!-- Translators: Setting that switches the player bar at the bottom of the app to a new design. -->
+    <string name="desktop_player_bar_setting">New player bar under the app</string>
+    <!-- Translators: Heading above the saved collections in the desktop sidebar. -->
+    <string name="desktop_sidebar_your_library">Your library</string>
     <!-- Translators: Button that shows the queue and lyrics column of the player. -->
     <string name="desktop_player_show_panel">Show queue and lyrics</string>
     <!-- Translators: Button that hides the queue and lyrics column of the player. -->

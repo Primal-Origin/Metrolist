@@ -86,8 +86,12 @@ object LibraryContentState {
     val contentSearchHasMore = libraryViewModel.contentSearchHasMore
     val presentation = libraryViewModel.presentation
 
+    private var activeHolders = 0
+
+    /** The library screen and the sidebar each hold the library active, so it stops only when both let go. */
     fun setActive(active: Boolean) {
-        libraryViewModel.setActive(active)
+        activeHolders = (activeHolders + if (active) 1 else -1).coerceAtLeast(0)
+        libraryViewModel.setActive(activeHolders > 0)
     }
 
     fun loadMoreContentMatches() = libraryViewModel.loadMoreContentMatches()

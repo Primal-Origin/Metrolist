@@ -577,7 +577,7 @@ private class LibraryItemMenuMount {
     var mounted = false
 }
 
-private fun openLibraryItem(item: YTItem) {
+internal fun openLibraryItem(item: YTItem) {
     when (item) {
         is SongItem -> {
             PlayerState.playTrack(item)

@@ -18,6 +18,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.desktop_sidebar_setting
+import com.metrolist.shared.generated.resources.desktop_sidebar_setting_description
+import com.metrolist.shared.generated.resources.desktop_top_bar_setting
+import com.metrolist.shared.generated.resources.desktop_top_bar_setting_description
 import com.metrolist.shared.settings.AndroidRefreshRateMode
 import com.metrolist.shared.settings.AnimatedCoverResolution
 import com.metrolist.shared.settings.AppLayout
@@ -335,6 +339,20 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     selectedChoiceId = selectedAppLayout.name,
                     description = stringResource(Res.string.settings_app_layout_summary),
                 ) { settings.appLayout = AppLayout.valueOf(it) }
+                switch(
+                    id = "desktopSidebar",
+                    title = stringResource(Res.string.desktop_sidebar_setting),
+                    description = stringResource(Res.string.desktop_sidebar_setting_description),
+                    checked = settings.desktopSidebar,
+                ) { settings.desktopSidebar = it }
+                switch(
+                    id = "desktopShellTopBar",
+                    title = stringResource(Res.string.desktop_top_bar_setting),
+                    description = stringResource(Res.string.desktop_top_bar_setting_description),
+                    checked = settings.desktopShellTopBar,
+                    // The Stage layout has its own top bar with the player in it.
+                    enabled = selectedAppLayout == AppLayout.EXPRESS,
+                ) { settings.desktopShellTopBar = it }
                 switch(
                     id = "floatingSearch",
                     title = stringResource(Res.string.settings_floating_search),

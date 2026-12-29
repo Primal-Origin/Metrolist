@@ -97,6 +97,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -141,6 +142,7 @@ import com.metrolist.desktop.storage.DownloadState
 import com.metrolist.desktop.storage.downloadQueueSummary
 import com.metrolist.desktop.ui.layouts.AccountMenu
 import com.metrolist.desktop.ui.layouts.LayoutUtils
+import com.metrolist.desktop.ui.shell.ShellSearchRow
 import com.metrolist.desktop.utils.WindowDragHandle
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.desktop.window.asComposeWindowScope
@@ -229,6 +231,9 @@ fun DesktopWindowScope.CustomTitleBar(
         }
 
     val isMacOS = OsUtil.isMac
+    val shellTopBar = Settings.shared.desktopShellTopBar
+    // Lines the outer buttons up with the sidebar's icon column, and keeps both ends alike.
+    val edgeInset = if (shellTopBar && Settings.shared.desktopSidebar) 8.dp else 0.dp
 
     val titlebarContent: @Composable () -> Unit = {
         TitleBarLayout(
@@ -237,6 +242,7 @@ fun DesktopWindowScope.CustomTitleBar(
                 if (isMacOS) {
                     Spacer(Modifier.width(12.dp))
                 }
+                Spacer(Modifier.width(edgeInset))
                 TopBarNavigationButtons(
                     canGoBack = canGoBack,
                     canGoForward = canGoForward,
@@ -255,14 +261,23 @@ fun DesktopWindowScope.CustomTitleBar(
                         )
                     }
                 } else {
-                    M3ExpressiveSearchBar(
-                        searchText = searchText,
-                        onSearchChange = onSearchChange,
-                        onSearchFocusChange = onSearchFocusChange,
-                        requestBackgroundFocus = requestBackgroundFocus,
-                        colorScheme = colorScheme,
-                        searchWidth = searchWidth,
-                    )
+                    val search: @Composable (Modifier, Shape?) -> Unit = { modifier, shape ->
+                        M3ExpressiveSearchBar(
+                            searchText = searchText,
+                            onSearchChange = onSearchChange,
+                            onSearchFocusChange = onSearchFocusChange,
+                            requestBackgroundFocus = requestBackgroundFocus,
+                            colorScheme = colorScheme,
+                            modifier = modifier,
+                            searchWidth = searchWidth,
+                            shape = shape,
+                        )
+                    }
+                    if (shellTopBar) {
+                        ShellSearchRow(search)
+                    } else {
+                        search(Modifier, null)
+                    }
                 }
             },
             end = {
@@ -271,6 +286,7 @@ fun DesktopWindowScope.CustomTitleBar(
                 }
                 ExpressiveDownloadIndicatorPill(colorScheme)
                 AccountMenuButton()
+                Spacer(Modifier.width(edgeInset))
             },
         )
     }
@@ -916,6 +932,7 @@ fun M3ExpressiveSearchBar(
     requestBackgroundFocus: () -> Unit,
     modifier: Modifier = Modifier,
     searchWidth: Dp = 420.dp,
+    shape: Shape? = null,
 ) {
     val focusRequester = remember { FocusRequester() }
     var isSearchFocused by remember { mutableStateOf(false) }
@@ -1018,7 +1035,7 @@ fun M3ExpressiveSearchBar(
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            shape = SearchBarDefaults.inputFieldShape,
+            shape = shape ?: SearchBarDefaults.inputFieldShape,
             color = searchBarColors.containerColor,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
