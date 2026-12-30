@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -36,6 +37,9 @@ import com.metrolist.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
 
 private val ChipShelfHeight = 48.dp
+
+/** Set by layouts that centre their chip rows over the page. A row too long to fit still scrolls from the start. */
+val LocalCentredChipShelves = staticCompositionLocalOf { false }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -64,7 +68,11 @@ fun <T> ChipShelf(
                 .carouselScroll(scrollState)
                 .horizontalScroll(scrollState)
                 .padding(contentPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement =
+            Arrangement.spacedBy(
+                8.dp,
+                if (LocalCentredChipShelves.current) Alignment.CenterHorizontally else Alignment.Start,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leadingContent?.invoke()

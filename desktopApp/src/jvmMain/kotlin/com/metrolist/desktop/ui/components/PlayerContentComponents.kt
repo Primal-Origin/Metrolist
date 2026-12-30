@@ -288,6 +288,8 @@ fun PlayerTrackHeader(
     // A button before the text also centres the text between it and the actions.
     leading: (@Composable () -> Unit)? = null,
     titleViewport: LayoutBoundsHolder? = null,
+    // Keeps the actions beside the text in a wide bar, where filling would push them to the far end.
+    hugText: Boolean = false,
 ) {
     val centred = leading != null
     // The stacked layout scrolls the title out of view for the lyrics, where the repeating marquee would keep repainting it.
@@ -304,7 +306,11 @@ fun PlayerTrackHeader(
             Spacer(Modifier.width(16.dp))
         }
         Column(
-            modifier = Modifier.weight(1f).onGloballyPositioned { onMetadataPlaced?.invoke(it) }.playerControlAlpha(),
+            modifier =
+                Modifier
+                    .weight(1f, fill = !hugText)
+                    .onGloballyPositioned { onMetadataPlaced?.invoke(it) }
+                    .playerControlAlpha(),
             horizontalAlignment = if (centred) Alignment.CenterHorizontally else Alignment.Start,
         ) {
             Text(
@@ -316,7 +322,7 @@ fun PlayerTrackHeader(
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 modifier =
-                    (if (centred) Modifier else Modifier.fillMaxWidth())
+                    (if (centred || hugText) Modifier else Modifier.fillMaxWidth())
                         .onVisibilityChanged(
                             minFractionVisible = TITLE_MIN_FRACTION_VISIBLE,
                             viewportBounds = titleViewport,
@@ -338,7 +344,7 @@ fun PlayerTrackHeader(
                 initialDelayMillis = 2000,
                 style = artistStyle,
                 color = metadataColor.copy(alpha = if (fullscreenTextColor != null) 1f else 0.8f),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = if (hugText) Modifier else Modifier.fillMaxWidth(),
                 centered = centred,
             )
         }

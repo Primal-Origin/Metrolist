@@ -101,6 +101,7 @@ import com.metrolist.shared.constants.DesktopShellPlayerBarKey
 import com.metrolist.shared.constants.DesktopShellTopBarKey
 import com.metrolist.shared.constants.DesktopSidebarFoldedKey
 import com.metrolist.shared.constants.DesktopSidebarKey
+import com.metrolist.shared.constants.DesktopSidebarNavFoldedKey
 import com.metrolist.shared.constants.DesktopStoppedDownloadIdsJsonKey
 import com.metrolist.shared.constants.DesktopWindowPlacementKey
 import com.metrolist.shared.constants.DesktopWindowPositionKey
@@ -480,6 +481,7 @@ class Settings(
     var desktopPlayerLayout by preference(DesktopPlayerLayoutKey, true)
     var desktopSidebar by preference(DesktopSidebarKey, true)
     var desktopSidebarFolded by preference(DesktopSidebarFoldedKey, false)
+    var desktopSidebarNavFolded by preference(DesktopSidebarNavFoldedKey, false)
     var desktopShellTopBar by preference(DesktopShellTopBarKey, true)
     var desktopShellPlayerBar by preference(DesktopShellPlayerBarKey, true)
     var desktopPlayingFrom by preference(DesktopPlayingFromKey, "")

@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.dp
 
 /** Narrower windows, such as a half-screen tile, keep the rail and open the sidebar over the page. */
 internal val SidebarDockMinWidth = 1040.dp
-internal val SidebarRailWidth = 72.dp
-internal val SidebarOpenWidth = 264.dp
+internal val SidebarRailWidth = 80.dp
+internal val SidebarOpenWidth = 288.dp
 
 internal data class SidebarLayout(
     /** Width the sidebar takes from the page. */

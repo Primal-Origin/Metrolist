@@ -23,6 +23,9 @@ import com.metrolist.desktop.state.content.LibraryState
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.desktop.ui.screens.openLibraryItem
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.album
+import com.metrolist.shared.generated.resources.artist
+import com.metrolist.shared.generated.resources.playlist
 import com.metrolist.shared.generated.resources.you
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.ArtistItem
@@ -71,6 +74,7 @@ internal fun sidebarEntries(
     return when (filter) {
         SidebarFilter.PLAYLISTS -> {
             val you = stringResource(Res.string.you)
+            val kind = stringResource(Res.string.playlist)
             val weeklyTitle = stringResource(BuiltinPlaylist.WEEKLY.title)
             val monthlyTitle = stringResource(BuiltinPlaylist.MONTHLY.title)
             val automatic =
@@ -105,7 +109,7 @@ internal fun sidebarEntries(
                                     BuiltinPlaylist.MONTHLY.id -> monthlyTitle
                                     else -> playlist.title
                                 },
-                            subtitle = if (playlist.isLocal) you else playlist.author.orEmpty(),
+                            subtitle = listOfNotNull(kind, if (playlist.isLocal) you else playlist.author).joinToString(" • "),
                             isSelected = (route as? Screen.Playlist)?.id?.removePrefix("VL") == id,
                             isPlaying = playingId == id,
                             isRound = false,
@@ -117,11 +121,12 @@ internal fun sidebarEntries(
         }
 
         SidebarFilter.ALBUMS -> {
+            val kind = stringResource(Res.string.album)
             LibraryContentState.libraryAlbums.visible().map { album: AlbumItem ->
                 SidebarEntry(
                     key = "album:${album.id}",
                     title = album.title,
-                    subtitle = album.artists.displayNames(),
+                    subtitle = listOf(kind, album.artists.displayNames()).filter { it.isNotBlank() }.joinToString(" • "),
                     isSelected = (route as? Screen.Album)?.id == album.id,
                     isPlaying = playingId != null && playingId == album.playlistId,
                     isRound = false,
@@ -132,11 +137,12 @@ internal fun sidebarEntries(
         }
 
         SidebarFilter.ARTISTS -> {
+            val kind = stringResource(Res.string.artist)
             LibraryContentState.libraryArtists.visible().map { artist: ArtistItem ->
                 SidebarEntry(
                     key = "artist:${artist.id}",
                     title = artist.title,
-                    subtitle = "",
+                    subtitle = kind,
                     isSelected = (route as? Screen.Artist)?.id == artist.id,
                     isPlaying = false,
                     isRound = true,

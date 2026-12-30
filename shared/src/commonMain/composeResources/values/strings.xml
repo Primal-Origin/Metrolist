@@ -564,6 +564,8 @@
     <string name="desktop_player_bar_setting">New player bar under the app</string>
     <!-- Translators: Heading above the saved collections in the desktop sidebar. -->
     <string name="desktop_sidebar_your_library">Your library</string>
+    <!-- Translators: Heading of the collapsible group holding Library, History, Statistics and Together. -->
+    <string name="desktop_sidebar_browse">Browse</string>
     <!-- Translators: Button that shows the queue and lyrics column of the player. -->
     <string name="desktop_player_show_panel">Show queue and lyrics</string>
     <!-- Translators: Button that hides the queue and lyrics column of the player. -->

@@ -45,6 +45,7 @@ internal fun PlayerBar(
                     dialogs = dialogs,
                     titleStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold),
                     artistStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                    hugText = true,
                 )
             }
         }

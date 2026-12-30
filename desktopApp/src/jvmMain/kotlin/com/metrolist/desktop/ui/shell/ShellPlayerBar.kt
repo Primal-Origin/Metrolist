@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -90,7 +89,6 @@ internal fun ShellPlayerBar() {
         }
 
     Column(Modifier.fillMaxWidth().cursorContextMenu(menu).background(colorScheme.surfaceContainer)) {
-        HorizontalDivider(color = colorScheme.outlineVariant.copy(alpha = 0.5f))
         if (barWidth < BarCompactWidth) {
             CompactBar(contentColor, menu, dialogs)
         } else {
@@ -218,6 +216,7 @@ private fun TrackInfo(
                 titleStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                 artistStyle = MaterialTheme.typography.bodySmall,
                 showLike = showLike,
+                hugText = true,
                 overflowActions = overflow,
             )
         }

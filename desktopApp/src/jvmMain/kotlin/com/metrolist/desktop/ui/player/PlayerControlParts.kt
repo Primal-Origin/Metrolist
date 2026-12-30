@@ -78,6 +78,7 @@ internal fun TrackHeader(
     centred: Boolean = false,
     overflowActions: List<PlayerMenuAction> = emptyList(),
     showLike: Boolean = true,
+    hugText: Boolean = false,
 ) {
     val track = PlayerState.currentTrack
     val like: @Composable () -> Unit = {
@@ -91,6 +92,7 @@ internal fun TrackHeader(
         )
     }
     PlayerTrackHeader(
+        hugText = hugText,
         currentTrack = track,
         textColor = contentColor,
         titleStyle = titleStyle,

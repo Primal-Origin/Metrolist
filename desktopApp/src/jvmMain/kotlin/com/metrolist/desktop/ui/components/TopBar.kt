@@ -142,6 +142,7 @@ import com.metrolist.desktop.storage.DownloadState
 import com.metrolist.desktop.storage.downloadQueueSummary
 import com.metrolist.desktop.ui.layouts.AccountMenu
 import com.metrolist.desktop.ui.layouts.LayoutUtils
+import com.metrolist.desktop.ui.shell.ShellPage
 import com.metrolist.desktop.ui.shell.ShellSearchRow
 import com.metrolist.desktop.utils.WindowDragHandle
 import com.metrolist.desktop.window.DesktopWindowScope
@@ -233,10 +234,11 @@ fun DesktopWindowScope.CustomTitleBar(
     val isMacOS = OsUtil.isMac
     val shellTopBar = Settings.shared.desktopShellTopBar
     // Lines the outer buttons up with the sidebar's icon column, and keeps both ends alike.
-    val edgeInset = if (shellTopBar && Settings.shared.desktopSidebar) 8.dp else 0.dp
+    val edgeInset = if (shellTopBar && Settings.shared.desktopSidebar) 12.dp else 0.dp
 
     val titlebarContent: @Composable () -> Unit = {
         TitleBarLayout(
+            centreOn = { if (shellTopBar) ShellPage.centreX else null },
             background = colorScheme.surfaceContainer,
             start = {
                 if (isMacOS) {
@@ -735,6 +737,8 @@ private fun TitleBarLayout(
     center: @Composable () -> Unit,
     end: @Composable RowScope.() -> Unit,
     startSpacing: Dp = 0.dp,
+    // Read while measuring, so a moving page re-places the centre without recomposing the bar.
+    centreOn: () -> Float? = { null },
 ) {
     val captionInsets = LocalCaptionBarInsets.current
     val trafficLightInset =
@@ -791,7 +795,8 @@ private fun TitleBarLayout(
             val leftEdge = leftInset + leftPlaceable.width
             val rightEdge = width - rightInset - rightPlaceable.width
             val centerX =
-                ((width - centerPlaceable.width) / 2)
+                ((centreOn() ?: (width / 2f)) - centerPlaceable.width / 2f)
+                    .toInt()
                     .coerceAtMost(rightEdge - centerPlaceable.width)
                     .coerceAtLeast(leftEdge)
 

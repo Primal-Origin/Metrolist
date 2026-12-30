@@ -56,6 +56,8 @@ import androidx.compose.material3.VerticalDragHandle
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -69,6 +71,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,8 +100,10 @@ import com.metrolist.desktop.ui.components.VideoMiniViewer
 import com.metrolist.desktop.ui.components.deviceConnectSideSheetWidth
 import com.metrolist.desktop.ui.components.transitionEditorSideSheetWidth
 import com.metrolist.desktop.ui.player.ExpandedPlayerPanels
+import com.metrolist.desktop.ui.shell.ShellPage
 import com.metrolist.desktop.ui.shell.ShellPlayerBar
 import com.metrolist.desktop.ui.shell.SidebarScaffold
+import com.metrolist.desktop.ui.shell.shellPanels
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.desktop_navigation_together
@@ -113,6 +119,7 @@ import com.metrolist.shared.settings.NavigationId
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.defaultOpenTabRoot
 import com.metrolist.shared.settings.desktopDefaultOpenTab
+import com.metrolist.shared.ui.components.LocalCentredChipShelves
 import com.metrolist.shared.ui.components.PlayerControlColors
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.AdaptiveFormFactor
@@ -662,28 +669,35 @@ private fun StandardContentSurface(
     onLibraryScrollStateChange: (LazyGridState) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = colorScheme.surface,
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            AppContentHost(
-                requestBackgroundFocus = layoutState.requestBackgroundFocus,
-                route = route,
-                onSearchChange = layoutState.onSearchChange,
-                colorScheme = colorScheme,
-                libraryGridState = libraryGridState,
-                onLibraryScrollStateChange = onLibraryScrollStateChange,
-                modifier = Modifier.fillMaxSize(),
-            )
-            VideoMiniViewer(
-                colorScheme = colorScheme,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 16.dp, bottom = 16.dp),
-            )
+    val redesigned = Settings.shared.desktopSidebar
+    val scheme = if (redesigned) colorScheme.shellPanels() else colorScheme
+    DisposableEffect(Unit) { onDispose { ShellPage.centreX = null } }
+    MaterialTheme(colorScheme = scheme) {
+        CompositionLocalProvider(LocalCentredChipShelves provides Settings.shared.desktopShellTopBar) {
+            Surface(
+                modifier = modifier.onGloballyPositioned { ShellPage.centreX = it.boundsInWindow().center.x },
+                shape = RoundedCornerShape(if (redesigned) 8.dp else 16.dp),
+                color = scheme.surface,
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    AppContentHost(
+                        requestBackgroundFocus = layoutState.requestBackgroundFocus,
+                        route = route,
+                        onSearchChange = layoutState.onSearchChange,
+                        colorScheme = scheme,
+                        libraryGridState = libraryGridState,
+                        onLibraryScrollStateChange = onLibraryScrollStateChange,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    VideoMiniViewer(
+                        colorScheme = scheme,
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 16.dp, bottom = 16.dp),
+                    )
+                }
+            }
         }
     }
 }
