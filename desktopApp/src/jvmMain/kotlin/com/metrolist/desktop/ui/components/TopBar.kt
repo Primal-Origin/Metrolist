@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -147,9 +148,12 @@ import com.metrolist.desktop.ui.layouts.LayoutUtils
 import com.metrolist.desktop.ui.screens.openSearchItem
 import com.metrolist.desktop.ui.shell.SearchRow
 import com.metrolist.desktop.ui.shell.SearchRows
+import com.metrolist.desktop.ui.shell.ShellFieldHeight
 import com.metrolist.desktop.ui.shell.ShellPage
 import com.metrolist.desktop.ui.shell.ShellSearchRow
 import com.metrolist.desktop.ui.shell.rememberSearchRows
+import com.metrolist.desktop.ui.shell.shellFrameColor
+import com.metrolist.desktop.ui.shell.shellPanels
 import com.metrolist.desktop.utils.WindowDragHandle
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.desktop.window.asComposeWindowScope
@@ -240,10 +244,13 @@ fun DesktopWindowScope.CustomTitleBar(
     // Lines the outer buttons up with the sidebar's icon column, and keeps both ends alike.
     val edgeInset = if (shellTopBar && Settings.shared.desktopSidebar) 12.dp else 0.dp
 
+    // The centred bar's field and buttons take the panels' colors, which stay visible on the black theme.
+    val barColors = if (shellTopBar) colorScheme.shellPanels() else colorScheme
+
     val titlebarContent: @Composable () -> Unit = {
         TitleBarLayout(
             centreOn = { if (shellTopBar) ShellPage.centreX else null },
-            background = colorScheme.surfaceContainer,
+            background = shellFrameColor(),
             start = {
                 if (isMacOS) {
                     Spacer(Modifier.width(12.dp))
@@ -273,14 +280,14 @@ fun DesktopWindowScope.CustomTitleBar(
                             onSearchChange = onSearchChange,
                             onSearchFocusChange = onSearchFocusChange,
                             requestBackgroundFocus = requestBackgroundFocus,
-                            colorScheme = colorScheme,
+                            colorScheme = barColors,
                             modifier = modifier,
                             searchWidth = searchWidth,
                             shape = shape,
                         )
                     }
                     if (shellTopBar) {
-                        ShellSearchRow(search)
+                        MaterialTheme(colorScheme = barColors) { ShellSearchRow(search) }
                     } else {
                         search(Modifier, null)
                     }
@@ -1067,6 +1074,7 @@ fun M3ExpressiveSearchBar(
             color = searchBarColors.containerColor,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
+            border = if (shape != null && isSearchFocused) BorderStroke(1.5.dp, colorScheme.onSurface) else null,
             modifier = Modifier.fillMaxWidth().hoverable(fieldHover),
         ) {
             BasicTextField(
@@ -1081,7 +1089,7 @@ fun M3ExpressiveSearchBar(
                     Modifier
                         .focusRequester(focusRequester)
                         .fillMaxWidth()
-                        .height(36.dp)
+                        .height(if (shape != null) ShellFieldHeight else 36.dp)
                         .semantics { contentDescription = searchMusicDesc }
                         .onFocusChanged {
                             if (Settings.shared.floatingSearch && it.isFocused) {
@@ -1220,7 +1228,10 @@ fun M3ExpressiveSearchBar(
             properties =
                 androidx.compose.ui.window
                     .PopupProperties(focusable = false),
-            modifier = Modifier.width(animatedWidth).background(colorScheme.surfaceContainerHigh),
+            shape = RoundedCornerShape(8.dp),
+            containerColor = colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, colorScheme.outlineVariant),
+            modifier = Modifier.width(animatedWidth),
         ) {
             Box(
                 modifier =

@@ -313,7 +313,7 @@ private fun DropdownRow(
                 .padding(horizontal = 6.dp)
                 .bringIntoViewRequester(requester)
                 .clip(RoundedCornerShape(6.dp))
-                .background(if (selected) colorScheme.surfaceContainerHighest else Color.Transparent)
+                .background(if (selected) colorScheme.onSurface.copy(alpha = 0.1f) else Color.Transparent)
                 .clickable(enabled = enabled, onClick = onClick)
                 .heightIn(min = 40.dp)
                 .padding(horizontal = 10.dp, vertical = 4.dp),

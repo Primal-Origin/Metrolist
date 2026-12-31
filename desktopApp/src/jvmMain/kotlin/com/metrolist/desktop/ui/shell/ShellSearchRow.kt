@@ -34,6 +34,9 @@ import org.jetbrains.compose.resources.stringResource
 
 private val ButtonShape = RoundedCornerShape(10.dp)
 
+/** Home, Settings and the search field between them share one height. */
+internal val ShellFieldHeight = 40.dp
+
 /** Home and Settings at equal size on either side keep the search field in the middle of the window. */
 @Composable
 internal fun ShellSearchRow(search: @Composable (Modifier, Shape?) -> Unit) {
@@ -74,7 +77,7 @@ private fun SquareButton(
     val colorScheme = MaterialTheme.colorScheme
     Box(
         Modifier
-            .size(36.dp)
+            .size(ShellFieldHeight)
             .clip(ButtonShape)
             .background(if (selected) colorScheme.secondaryContainer else colorScheme.surfaceContainerHigh)
             .selectable(selected = selected, role = Role.Button, onClick = onClick),
@@ -83,7 +86,7 @@ private fun SquareButton(
         Icon(
             icon,
             label,
-            Modifier.size(20.dp),
+            Modifier.size(22.dp),
             tint = if (selected) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant,
         )
     }

@@ -162,7 +162,7 @@ internal fun SidebarScaffold(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(colorScheme.surfaceContainer)) {
+    Box(Modifier.fillMaxSize().background(shellFrameColor())) {
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.width(layout.dockedWidth).fillMaxHeight()) {
                 if (!layout.floating) sidebar(layout.dockedOpen)
@@ -180,7 +180,7 @@ internal fun SidebarScaffold(
             )
             Surface(
                 modifier = Modifier.width(SidebarOpenWidth).fillMaxHeight(),
-                color = colorScheme.surfaceContainer,
+                color = shellFrameColor(),
                 contentColor = colorScheme.onSurface,
                 shadowElevation = 8.dp,
             ) {

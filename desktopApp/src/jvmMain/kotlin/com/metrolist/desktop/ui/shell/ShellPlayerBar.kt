@@ -88,7 +88,7 @@ internal fun ShellPlayerBar() {
                 .toDp()
         }
 
-    Column(Modifier.fillMaxWidth().cursorContextMenu(menu).background(colorScheme.surfaceContainer)) {
+    Column(Modifier.fillMaxWidth().cursorContextMenu(menu).background(shellFrameColor())) {
         if (barWidth < BarCompactWidth) {
             CompactBar(contentColor, menu, dialogs)
         } else {

@@ -103,6 +103,7 @@ import com.metrolist.desktop.ui.player.ExpandedPlayerPanels
 import com.metrolist.desktop.ui.shell.ShellPage
 import com.metrolist.desktop.ui.shell.ShellPlayerBar
 import com.metrolist.desktop.ui.shell.SidebarScaffold
+import com.metrolist.desktop.ui.shell.shellFrameColor
 import com.metrolist.desktop.ui.shell.shellPanels
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.shared.generated.resources.Res
@@ -548,7 +549,7 @@ private fun ColumnScope.MainLayoutContent(
                 modifier =
                     Modifier
                         .fillMaxSize()
-                        .background(colorScheme.surfaceContainer)
+                        .background(shellFrameColor())
                         .padding(start = startPadding, end = MainContentPadding, bottom = MainContentPadding),
             ) {
                 StandardContentSurface(
