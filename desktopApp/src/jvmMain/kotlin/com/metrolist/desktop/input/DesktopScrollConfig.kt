@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.utils.WaylandScale
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.utils.LocalSmoothWheelStep
 import com.metrolist.shared.ui.utils.WheelStep
 import com.metrolist.shared.ui.utils.isSmoothWheelClaimed
@@ -25,6 +26,9 @@ import kotlin.math.roundToInt
 
 // Chromium's Windows wheel line (ui/events/blink/web_input_event_builders_win.cc): 100 dp per 3 lines.
 private val WINDOWS_WHEEL_LINE_HEIGHT = (100f / 3f).dp
+
+// GTK 4 scrolls 2.5 px per unit of touchpad travel, and one XWayland click stands for ten units.
+private val XWAYLAND_TOUCHPAD_CLICK = 25.dp
 
 // High-resolution wheels report eighths of a notch. A touchpad reports arbitrary fractions.
 private const val WHEEL_NOTCH_PARTS = 8
@@ -40,14 +44,19 @@ internal fun desktopWheelScrolling(): Array<ProvidedValue<*>> {
     val config =
         remember(platformConfig) {
             val waylandSource = if (WaylandScale.isNativeWaylandActive()) GtkScrollSource.install() else null
-            DesktopWheelScrollConfig(platformConfig, TouchpadDetector(waylandSource))
+            val xwaylandSource = if (isXWaylandSession()) XWaylandScrollSource.install() else null
+            DesktopWheelScrollConfig(platformConfig, TouchpadDetector(waylandSource), xwaylandSource)
         }
     return arrayOf(LocalScrollConfig provides config, LocalSmoothWheelStep provides config)
 }
 
+/** Whether windows run through XWayland, which hands AWT a touchpad's movement as wheel clicks. */
+internal fun isXWaylandSession(): Boolean = OsUtil.isLinux && !WaylandScale.isNativeWaylandActive() && WaylandScale.hasWaylandDisplay()
+
 private class DesktopWheelScrollConfig(
     private val platformConfig: ScrollConfig,
     private val touchpad: TouchpadDetector,
+    private val xwaylandSource: XWaylandScrollSource?,
 ) : ScrollConfig by platformConfig,
     WheelStep {
     // Page scrolling and pan gestures keep Foundation's handling.
@@ -78,15 +87,24 @@ private class DesktopWheelScrollConfig(
 
     // Foundation's Windows config scrolls a fraction of the container height per notch, so tall
     // windows jump hundreds of pixels per notch. Use a fixed line height like browsers do instead.
+    // Its Linux config does the same to each of XWayland's touchpad clicks, several times the finger's travel.
     private fun Density.scrollDistance(
         event: PointerEvent,
         wheel: MouseWheelEvent?,
         bounds: IntSize,
     ): Offset {
-        if (wheel == null || !OsUtil.isWindows) return platformConfig.platformWheelScroll(this, event, bounds)
+        val step =
+            when {
+                wheel == null -> null
+                isXWaylandTouchpad() -> XWAYLAND_TOUCHPAD_CLICK.toPx() * Settings.shared.desktopTouchpadScrollSpeed
+                OsUtil.isWindows -> wheel.scrollAmount * WINDOWS_WHEEL_LINE_HEIGHT.toPx()
+                else -> null
+            } ?: return platformConfig.platformWheelScroll(this, event, bounds)
         val delta = event.changes.fold(Offset.Zero) { sum, change -> sum + change.scrollDelta }
-        return delta * -(wheel.scrollAmount * WINDOWS_WHEEL_LINE_HEIGHT.toPx())
+        return delta * -step
     }
+
+    private fun isXWaylandTouchpad(): Boolean = xwaylandSource?.isTouchpad() == true && Settings.shared.desktopTouchpadScroll
 }
 
 // Keep the wrapper out of scope so Kotlin cannot resolve the call back to its override.

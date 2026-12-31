@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.metrolist.desktop.input.isXWaylandSession
 import com.metrolist.desktop.spotifyimport.SpotifyLoginDialog
 import com.metrolist.desktop.state.DesktopLocaleManager
 import com.metrolist.desktop.state.app.DesktopNavigation
@@ -409,6 +410,7 @@ fun SettingsOverlay(colorScheme: ColorScheme) {
                     SharedSettingsHost(
                         platform = SettingsPlatform.DESKTOP,
                         supportsHyprlandMiniplayerPin = canPinMiniplayer,
+                        receivesTouchpadAsWheel = isXWaylandSession(),
                         audioOutputDevices = audioOutputDevices,
                         onSwitchYouTubeChannel = if (AuthState.isSignedIn) ({ UiState.showSwitchChannel = true }) else null,
                         lyricsPreview = { modifier ->

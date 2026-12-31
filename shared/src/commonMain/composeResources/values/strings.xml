@@ -556,6 +556,12 @@
     <string name="desktop_sidebar_setting">Library sidebar</string>
     <!-- Translators: Summary under the library sidebar setting. -->
     <string name="desktop_sidebar_setting_description">Playlists, albums and artists beside every page</string>
+    <!-- Translators: Setting that makes pages scroll by about as far as fingers move on a touchpad. -->
+    <string name="desktop_touchpad_setting">Smooth touchpad scrolling</string>
+    <!-- Translators: Summary under the smooth touchpad scrolling setting. -->
+    <string name="desktop_touchpad_setting_description">Pages follow your fingers instead of jumping like a mouse wheel</string>
+    <!-- Translators: Slider that sets how far a touchpad swipe scrolls. -->
+    <string name="desktop_touchpad_speed_setting">Touchpad scroll speed</string>
     <!-- Translators: Setting that puts Home and Settings buttons on either side of a centred search field. -->
     <string name="desktop_top_bar_setting">Centred top bar</string>
     <!-- Translators: Summary under the centred top bar setting. -->

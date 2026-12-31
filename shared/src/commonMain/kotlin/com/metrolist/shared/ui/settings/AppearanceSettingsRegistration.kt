@@ -353,6 +353,25 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     // The Stage layout has its own top bar with the player in it.
                     enabled = selectedAppLayout == AppLayout.EXPRESS,
                 ) { settings.desktopShellTopBar = it }
+                if (host.receivesTouchpadAsWheel) {
+                    switch(
+                        id = "desktopTouchpadScroll",
+                        title = stringResource(Res.string.desktop_touchpad_setting),
+                        description = stringResource(Res.string.desktop_touchpad_setting_description),
+                        checked = settings.desktopTouchpadScroll,
+                    ) { settings.desktopTouchpadScroll = it }
+                    val speedPercent = (settings.desktopTouchpadScrollSpeed * 100).roundToInt()
+                    inlineSlider(
+                        id = "desktopTouchpadScrollSpeed",
+                        title = stringResource(Res.string.desktop_touchpad_speed_setting),
+                        valueLabel = "$speedPercent${stringResource(Res.string.percent_symbol)}",
+                        value = settings.desktopTouchpadScrollSpeed.coerceIn(0.4f, 2f),
+                        defaultValue = settings.defaultValue(settings::desktopTouchpadScrollSpeed),
+                        range = 0.4f..2f,
+                        steps = 15,
+                        enabled = settings.desktopTouchpadScroll,
+                    ) { settings.desktopTouchpadScrollSpeed = it }
+                }
                 switch(
                     id = "floatingSearch",
                     title = stringResource(Res.string.settings_floating_search),

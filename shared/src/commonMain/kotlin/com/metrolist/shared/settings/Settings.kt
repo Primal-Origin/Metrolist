@@ -103,6 +103,8 @@ import com.metrolist.shared.constants.DesktopSidebarFoldedKey
 import com.metrolist.shared.constants.DesktopSidebarKey
 import com.metrolist.shared.constants.DesktopSidebarNavFoldedKey
 import com.metrolist.shared.constants.DesktopStoppedDownloadIdsJsonKey
+import com.metrolist.shared.constants.DesktopTouchpadScrollKey
+import com.metrolist.shared.constants.DesktopTouchpadScrollSpeedKey
 import com.metrolist.shared.constants.DesktopWindowPlacementKey
 import com.metrolist.shared.constants.DesktopWindowPositionKey
 import com.metrolist.shared.constants.DeviceConnectDefaultDeviceIdKey
@@ -479,6 +481,8 @@ class Settings(
     var castVolumeStep by preference(CastVolumeStepKey, 5)
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
     var desktopPlayerLayout by preference(DesktopPlayerLayoutKey, true)
+    var desktopTouchpadScroll by preference(DesktopTouchpadScrollKey, true)
+    var desktopTouchpadScrollSpeed by preference(DesktopTouchpadScrollSpeedKey, 1f)
     var desktopSidebar by preference(DesktopSidebarKey, true)
     var desktopSidebarFolded by preference(DesktopSidebarFoldedKey, false)
     var desktopSidebarNavFolded by preference(DesktopSidebarNavFoldedKey, false)
