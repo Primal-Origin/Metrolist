@@ -361,7 +361,9 @@ private fun DesktopWindowScope.AdaptiveDesktopLayout(
             onSearchChange = { value ->
                 searchText = value
                 SearchState.onQueryChange(value)
-                if (value.isNotEmpty() && navigator.state.currentRoute != Screen.Search) {
+                // Results under the field leave the page alone until the search is submitted.
+                val opensSearchPage = !Settings.shared.desktopLiveSearch
+                if (opensSearchPage && value.isNotEmpty() && navigator.state.currentRoute != Screen.Search) {
                     navigator.navigate(Screen.Search)
                 }
             },

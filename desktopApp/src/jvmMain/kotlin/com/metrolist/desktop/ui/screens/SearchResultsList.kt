@@ -205,7 +205,7 @@ fun SearchResultsList(
     }
 }
 
-private fun openSearchItem(
+internal fun openSearchItem(
     item: YTItem,
     songs: List<SongItem>,
 ) {

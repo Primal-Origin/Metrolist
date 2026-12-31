@@ -556,6 +556,12 @@
     <string name="desktop_sidebar_setting">Library sidebar</string>
     <!-- Translators: Summary under the library sidebar setting. -->
     <string name="desktop_sidebar_setting_description">Playlists, albums and artists beside every page</string>
+    <!-- Translators: Setting that lists suggestions and results under the search field as the user types. -->
+    <string name="desktop_live_search_setting">Results while you type</string>
+    <!-- Translators: Summary under the results while you type setting. -->
+    <string name="desktop_live_search_setting_description">Suggestions and top results under the search field, without leaving the page</string>
+    <!-- Translators: Last row under the search field, which opens the full results. %1$s is the typed text. -->
+    <string name="desktop_search_see_all">See all results for “%1$s”</string>
     <!-- Translators: Setting that makes pages scroll by about as far as fingers move on a touchpad. -->
     <string name="desktop_touchpad_setting">Smooth touchpad scrolling</string>
     <!-- Translators: Summary under the smooth touchpad scrolling setting. -->

@@ -23,7 +23,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -142,8 +144,12 @@ import com.metrolist.desktop.storage.DownloadState
 import com.metrolist.desktop.storage.downloadQueueSummary
 import com.metrolist.desktop.ui.layouts.AccountMenu
 import com.metrolist.desktop.ui.layouts.LayoutUtils
+import com.metrolist.desktop.ui.screens.openSearchItem
+import com.metrolist.desktop.ui.shell.SearchRow
+import com.metrolist.desktop.ui.shell.SearchRows
 import com.metrolist.desktop.ui.shell.ShellPage
 import com.metrolist.desktop.ui.shell.ShellSearchRow
+import com.metrolist.desktop.ui.shell.rememberSearchRows
 import com.metrolist.desktop.utils.WindowDragHandle
 import com.metrolist.desktop.window.DesktopWindowScope
 import com.metrolist.desktop.window.asComposeWindowScope
@@ -180,12 +186,10 @@ import com.metrolist.shared.generated.resources.previous
 import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.queued
 import com.metrolist.shared.generated.resources.refresh
-import com.metrolist.shared.generated.resources.remove_from_search_history
 import com.metrolist.shared.generated.resources.repeat
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.retry_all
 import com.metrolist.shared.generated.resources.search
-import com.metrolist.shared.generated.resources.search_history_keyboard_hint
 import com.metrolist.shared.generated.resources.search_music
 import com.metrolist.shared.generated.resources.search_placeholder
 import com.metrolist.shared.generated.resources.shuffle
@@ -941,7 +945,9 @@ fun M3ExpressiveSearchBar(
 ) {
     val focusRequester = remember { FocusRequester() }
     var isSearchFocused by remember { mutableStateOf(false) }
-    var selectedIndex by remember { mutableIntStateOf(-1) }
+    var selectedRow by remember { mutableStateOf<SearchRow?>(null) }
+    val fieldHover = remember { MutableInteractionSource() }
+    val isFieldHovered by fieldHover.collectIsHoveredAsState()
     val dropdownScrollState = rememberScrollState()
     var submittedQuery by remember { mutableStateOf<String?>(null) }
     val textFieldState = rememberTextFieldState(initialText = searchText)
@@ -974,6 +980,31 @@ fun M3ExpressiveSearchBar(
         requestBackgroundFocus()
     }
 
+    val rows = rememberSearchRows(searchText, isSearchFocused)
+    val highlighted = selectedRow?.takeIf { isSearchFocused && it in rows }
+
+    fun activate(row: SearchRow) {
+        when (row) {
+            is SearchRow.Query -> {
+                submitSearch(row.text)
+            }
+
+            is SearchRow.SeeAll -> {
+                submitSearch(row.text)
+            }
+
+            is SearchRow.Result -> {
+                isSearchFocused = false
+                requestBackgroundFocus()
+                openSearchItem(row.item, emptyList())
+            }
+        }
+    }
+
+    fun submitHighlighted() {
+        if (highlighted != null) activate(highlighted) else submitSearch(textFieldState.text.toString())
+    }
+
     DisposableEffect(Unit) {
         UiState.isInlineSearchAvailable = true
         onDispose { UiState.isInlineSearchAvailable = false }
@@ -991,17 +1022,9 @@ fun M3ExpressiveSearchBar(
         }
     }
 
-    LaunchedEffect(selectedIndex) {
-        if (selectedIndex >= 0) {
-            val targetPx = (selectedIndex * 40).coerceAtMost(dropdownScrollState.maxValue)
-            dropdownScrollState.animateScrollTo(targetPx)
-        } else {
-            dropdownScrollState.animateScrollTo(0)
-        }
-    }
-
     LaunchedEffect(searchText, submittedQuery) {
-        selectedIndex = -1
+        selectedRow = null
+        dropdownScrollState.scrollTo(0)
         if (searchText == submittedQuery) return@LaunchedEffect
         // A query the search already has, such as the title found for a pasted link, must stay submitted.
         if (searchText != SearchState.currentSearchQuery) SearchState.onQueryChange(searchText)
@@ -1012,7 +1035,7 @@ fun M3ExpressiveSearchBar(
         if (isSearchFocused) {
             if (searchText.isEmpty()) SearchState.refreshSearchHistory()
         } else {
-            selectedIndex = -1
+            selectedRow = null
         }
     }
 
@@ -1044,7 +1067,7 @@ fun M3ExpressiveSearchBar(
             color = searchBarColors.containerColor,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().hoverable(fieldHover),
         ) {
             BasicTextField(
                 state = textFieldState,
@@ -1053,15 +1076,7 @@ fun M3ExpressiveSearchBar(
                 lineLimits = TextFieldLineLimits.SingleLine,
                 cursorBrush = SolidColor(colorScheme.primary),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                onKeyboardAction = {
-                    val targetQuery =
-                        if (searchText.isEmpty() && selectedIndex in SearchState.searchHistory.indices) {
-                            SearchState.searchHistory[selectedIndex]
-                        } else {
-                            textFieldState.text.toString()
-                        }
-                    submitSearch(targetQuery)
-                },
+                onKeyboardAction = { submitHighlighted() },
                 modifier =
                     Modifier
                         .focusRequester(focusRequester)
@@ -1082,11 +1097,10 @@ fun M3ExpressiveSearchBar(
                             }
                         }.onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown) {
-                                val history = SearchState.searchHistory
                                 when (event.key) {
                                     Key.DirectionDown -> {
-                                        if (isSearchFocused && searchText.isEmpty() && history.isNotEmpty()) {
-                                            selectedIndex = (selectedIndex + 1).coerceAtMost(history.size - 1)
+                                        if (isSearchFocused && rows.isNotEmpty()) {
+                                            selectedRow = rows.getOrNull(rows.indexOf(selectedRow) + 1) ?: rows.last()
                                             true
                                         } else {
                                             false
@@ -1094,8 +1108,8 @@ fun M3ExpressiveSearchBar(
                                     }
 
                                     Key.DirectionUp -> {
-                                        if (isSearchFocused && searchText.isEmpty() && history.isNotEmpty()) {
-                                            selectedIndex = (selectedIndex - 1).coerceAtLeast(-1)
+                                        if (isSearchFocused && rows.isNotEmpty()) {
+                                            selectedRow = rows.getOrNull(rows.indexOf(selectedRow) - 1)
                                             true
                                         } else {
                                             false
@@ -1103,9 +1117,10 @@ fun M3ExpressiveSearchBar(
                                     }
 
                                     Key.Delete -> {
-                                        if (isSearchFocused && searchText.isEmpty() && selectedIndex in history.indices) {
-                                            SearchState.removeSearchQuery(history[selectedIndex])
-                                            selectedIndex = (selectedIndex - 1).coerceAtLeast(-1)
+                                        val past = highlighted as? SearchRow.Query
+                                        if (searchText.isEmpty() && past != null) {
+                                            selectedRow = rows.getOrNull(rows.indexOf(past) - 1)
+                                            SearchState.removeSearchQuery(past.text)
                                             true
                                         } else {
                                             false
@@ -1113,13 +1128,7 @@ fun M3ExpressiveSearchBar(
                                     }
 
                                     Key.Enter -> {
-                                        val targetQuery =
-                                            if (searchText.isEmpty() && selectedIndex in history.indices) {
-                                                history[selectedIndex]
-                                            } else {
-                                                textFieldState.text.toString()
-                                            }
-                                        submitSearch(targetQuery)
+                                        submitHighlighted()
                                         true
                                     }
 
@@ -1199,10 +1208,13 @@ fun M3ExpressiveSearchBar(
         }
 
         DropdownMenu(
-            expanded = !PlayerState.isExpanded && isSearchFocused && SearchState.searchHistory.isNotEmpty() && searchText.isEmpty(),
+            expanded = !PlayerState.isExpanded && isSearchFocused && rows.isNotEmpty(),
             onDismissRequest = {
-                isSearchFocused = false
-                requestBackgroundFocus()
+                // A click in the field itself only moves the cursor.
+                if (!isFieldHovered) {
+                    isSearchFocused = false
+                    requestBackgroundFocus()
+                }
             },
             offset = DpOffset(0.dp, 4.dp),
             properties =
@@ -1213,72 +1225,10 @@ fun M3ExpressiveSearchBar(
             Box(
                 modifier =
                     Modifier
-                        .heightIn(max = 200.dp)
+                        .heightIn(max = 480.dp)
                         .verticalScrollWithDrag(dropdownScrollState),
             ) {
-                Column {
-                    Text(
-                        stringResource(Res.string.search_history_keyboard_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                    SearchState.searchHistory.forEachIndexed { index, query ->
-                        val isSelected = index == selectedIndex
-                        val bg = if (isSelected) colorScheme.primaryContainer.copy(alpha = 0.6f) else Color.Transparent
-                        val contentColor = if (isSelected) colorScheme.onPrimaryContainer else colorScheme.onSurface
-                        val iconColor = if (isSelected) colorScheme.onPrimaryContainer else colorScheme.onSurfaceVariant
-
-                        Row(
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(bg)
-                                    .clickable {
-                                        submitSearch(query)
-                                    }.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Icon(
-                                    MetrolistIcons.Default.History,
-                                    null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = iconColor,
-                                )
-                                Text(
-                                    query,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = contentColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            IconButton(
-                                onClick = {
-                                    SearchState.removeSearchQuery(query)
-                                },
-                                modifier = Modifier.size(32.dp),
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(
-                                    MetrolistIcons.Default.Close,
-                                    stringResource(Res.string.remove_from_search_history, query),
-                                    modifier = Modifier.size(16.dp),
-                                    tint = iconColor.copy(alpha = 0.7f),
-                                )
-                            }
-                        }
-                    }
-                }
+                SearchRows(rows, highlighted, colorScheme, onActivate = ::activate)
             }
         }
     }

@@ -353,6 +353,12 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     // The Stage layout has its own top bar with the player in it.
                     enabled = selectedAppLayout == AppLayout.EXPRESS,
                 ) { settings.desktopShellTopBar = it }
+                switch(
+                    id = "desktopLiveSearch",
+                    title = stringResource(Res.string.desktop_live_search_setting),
+                    description = stringResource(Res.string.desktop_live_search_setting_description),
+                    checked = settings.desktopLiveSearch,
+                ) { settings.desktopLiveSearch = it }
                 if (host.receivesTouchpadAsWheel) {
                     switch(
                         id = "desktopTouchpadScroll",
