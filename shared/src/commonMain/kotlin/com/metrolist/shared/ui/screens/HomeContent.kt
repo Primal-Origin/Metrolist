@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListDefaults
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -238,6 +237,8 @@ fun HomeContent(
     val itemPlacementSpec = remember(motionScheme) { motionScheme.defaultSpatialSpec<IntOffset>() }
     val itemFadeOutSpec = remember(motionScheme) { motionScheme.fastEffectsSpec<Float>() }
     val mobileCacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 0.5f, behindFraction = 1f) }
+    // Sections further down are built, and their artwork requested, before scrolling reaches them.
+    val desktopCacheWindow = remember { LazyLayoutCacheWindow(aheadFraction = 1.5f, behindFraction = 1f) }
     BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val isWide = maxWidth.widthBreakpoint >= AdaptiveWidthBreakpoint.EXPANDED
         val contentWidth = if (isWide) minOf(maxWidth, ContentMaxWidth) else maxWidth
@@ -255,7 +256,7 @@ fun HomeContent(
         DragScrollableColumn(
             desktopScrollbar = true,
             state = listState,
-            cacheWindow = if (isDesktop) LazyListDefaults.cacheWindow(listState) else mobileCacheWindow,
+            cacheWindow = if (isDesktop) desktopCacheWindow else mobileCacheWindow,
             modifier = Modifier.fillMaxSize().nestedScroll(scrollConnection).desktopArrowScroll(listState),
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(if (isWide) 16.dp else 8.dp),
@@ -336,6 +337,10 @@ private class HomePaginationScrollConnection(
     }
 }
 
+/** The next page is fetched once this many items or fewer are left below the screen's last one. */
+private const val DESKTOP_PRELOAD_ITEMS = 10
+private const val MOBILE_PRELOAD_ITEMS = 3
+
 @Composable
 private fun rememberHomePagination(
     uiState: HomeUiState,
@@ -352,7 +357,7 @@ private fun rememberHomePagination(
                 layout.visibleItemsInfo
                     .lastOrNull()
                     ?.index
-                    ?.let { it >= layout.totalItemsCount - 3 } == true
+                    ?.let { it >= layout.totalItemsCount - if (isDesktop) DESKTOP_PRELOAD_ITEMS else MOBILE_PRELOAD_ITEMS } == true
             }
         }
     var nearEndScrollRevision by remember(listState) { mutableLongStateOf(0L) }
