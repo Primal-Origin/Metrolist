@@ -28,8 +28,11 @@ import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
 import com.metrolist.desktop.ui.components.SongSwipeActions
+import com.metrolist.desktop.ui.shell.rememberLibraryMatches
+import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album
 import com.metrolist.shared.generated.resources.artist
+import com.metrolist.shared.generated.resources.desktop_search_from_library
 import com.metrolist.shared.generated.resources.episode
 import com.metrolist.shared.generated.resources.playlist
 import com.metrolist.shared.generated.resources.podcast
@@ -44,6 +47,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.playback.fromPlaylist
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
@@ -51,14 +55,29 @@ import com.metrolist.shared.ui.playback.LocalPlaybackKeyFocus
 import com.metrolist.shared.ui.screens.SearchScreen
 import com.metrolist.shared.ui.screens.searchPlaylistPlayer
 import com.metrolist.shared.ui.screens.searchScreenText
+import com.metrolist.shared.utils.withLibraryFirst
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun SearchResultsList(
     requestBackgroundFocus: () -> Unit,
     onBack: () -> Unit,
 ) {
-    val uiState = SearchState.uiState
+    val searchState = SearchState.uiState
+    // A filter lists one kind of result, which stays as the search returned it.
+    val libraryQuery = if (searchState.isQuerySubmitted && searchState.selectedFilter == null) searchState.query else ""
+    val library = rememberLibraryMatches(libraryQuery)
+    val libraryTitle = stringResource(Res.string.desktop_search_from_library)
+    val uiState =
+        remember(searchState, library, libraryTitle) {
+            val summary = searchState.searchSummary
+            if (libraryQuery.isEmpty() || summary == null || !Settings.shared.desktopLibrarySearch) {
+                searchState
+            } else {
+                searchState.copy(searchSummary = summary.withLibraryFirst(libraryQuery, libraryTitle, library))
+            }
+        }
     val keyFocus = LocalPlaybackKeyFocus.current
     var selectedItemForMenu by remember { mutableStateOf<YTItem?>(null) }
     val menuAnchor = rememberCursorContextMenuState()

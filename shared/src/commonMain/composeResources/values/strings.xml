@@ -560,6 +560,12 @@
     <string name="desktop_live_search_setting">Results while you type</string>
     <!-- Translators: Summary under the results while you type setting. -->
     <string name="desktop_live_search_setting_description">Suggestions and top results under the search field, without leaving the page</string>
+    <!-- Translators: Setting that lists matching songs from the user's library ahead of online results. -->
+    <string name="desktop_library_search_setting">Your library first in search</string>
+    <!-- Translators: Summary under the library first setting. -->
+    <string name="desktop_library_search_setting_description">Lists saved, liked and downloaded songs first, even with spelling mistakes</string>
+    <!-- Translators: Heading over the search results that come from the user's own library. -->
+    <string name="desktop_search_from_library">From your library</string>
     <!-- Translators: Last row under the search field, which opens the full results. %1$s is the typed text. -->
     <string name="desktop_search_see_all">See all results for “%1$s”</string>
     <!-- Translators: Setting that makes pages scroll by about as far as fingers move on a touchpad. -->

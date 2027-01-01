@@ -88,6 +88,7 @@ import com.metrolist.shared.constants.DelegatedSessionDataSyncIdKey
 import com.metrolist.shared.constants.DelegatedSessionIdKey
 import com.metrolist.shared.constants.DeletedPlaylistIdsJsonKey
 import com.metrolist.shared.constants.DensityScaleKey
+import com.metrolist.shared.constants.DesktopLibrarySearchKey
 import com.metrolist.shared.constants.DesktopLiveSearchKey
 import com.metrolist.shared.constants.DesktopLyricsPaneWidthKey
 import com.metrolist.shared.constants.DesktopPlayerBottomBarKey
@@ -483,6 +484,7 @@ class Settings(
     var showPlayerCastButton by preference(ShowPlayerCastButtonKey, true)
     var desktopPlayerLayout by preference(DesktopPlayerLayoutKey, true)
     var desktopLiveSearch by preference(DesktopLiveSearchKey, true)
+    var desktopLibrarySearch by preference(DesktopLibrarySearchKey, true)
     var desktopTouchpadScroll by preference(DesktopTouchpadScrollKey, true)
     var desktopTouchpadScrollSpeed by preference(DesktopTouchpadScrollSpeedKey, 1f)
     var desktopSidebar by preference(DesktopSidebarKey, true)

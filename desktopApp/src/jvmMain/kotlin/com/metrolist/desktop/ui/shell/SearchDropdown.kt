@@ -45,6 +45,7 @@ import com.metrolist.innertubex.utils.YouTubeUrlParser
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.album
 import com.metrolist.shared.generated.resources.artist
+import com.metrolist.shared.generated.resources.desktop_search_from_library
 import com.metrolist.shared.generated.resources.desktop_search_see_all
 import com.metrolist.shared.generated.resources.episode
 import com.metrolist.shared.generated.resources.playlist
@@ -68,6 +69,7 @@ import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.withoutAiLabeled
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.utils.popularFirst
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -87,6 +89,7 @@ internal sealed interface SearchRow {
 
     data class Result(
         val item: YTItem,
+        val fromLibrary: Boolean = false,
     ) : SearchRow
 
     data class SeeAll(
@@ -107,6 +110,7 @@ internal fun rememberSearchRows(
     val query = text.trim()
     val live = Settings.shared.desktopLiveSearch
     var found by remember { mutableStateOf("" to emptyList<YTItem>()) }
+    val library = rememberLibraryMatches(if (focused && live) query else "")
 
     LaunchedEffect(query, focused, live) {
         if (!focused || !live || !hasLiveResults(query)) return@LaunchedEffect
@@ -141,10 +145,20 @@ internal fun rememberSearchRows(
             (query.startsWith(foundFor, ignoreCase = true) || foundFor.startsWith(query, ignoreCase = true))
     val results = (if (related) items else SearchState.searchSuggestions?.recommendedItems.orEmpty()).withoutAiLabeled()
 
-    return past.map { SearchRow.Query(it, past = true) } +
+    val owned = library.mapTo(hashSetOf()) { it.id }
+    val online = results.filterNot { it.id in owned }.popularSongsFirst(query)
+
+    return library.map { SearchRow.Result(it, fromLibrary = true) } +
+        past.map { SearchRow.Query(it, past = true) } +
         suggested.map { SearchRow.Query(it, past = false) } +
-        results.take(MAX_RESULT_ROWS).map(SearchRow::Result) +
+        online.take(MAX_RESULT_ROWS - library.size).map { SearchRow.Result(it) } +
         SearchRow.SeeAll(query)
+}
+
+/** Reorders the songs among themselves and leaves the other kinds where they are. */
+private fun List<YTItem>.popularSongsFirst(query: String): List<YTItem> {
+    val songs = filterIsInstance<SongItem>().popularFirst(query).iterator()
+    return map { if (it is SongItem) songs.next() else it }
 }
 
 private fun hasLiveResults(query: String): Boolean =
@@ -174,6 +188,14 @@ internal fun SearchRows(
         if ((rows.firstOrNull() as? SearchRow.Query)?.past == true && rows.all { it is SearchRow.Query }) {
             Text(
                 stringResource(Res.string.recent_searches),
+                style = MaterialTheme.typography.titleSmall,
+                color = colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        if ((rows.firstOrNull() as? SearchRow.Result)?.fromLibrary == true) {
+            Text(
+                stringResource(Res.string.desktop_search_from_library),
                 style = MaterialTheme.typography.titleSmall,
                 color = colorScheme.onSurface,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),

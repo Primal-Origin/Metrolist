@@ -359,6 +359,12 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     description = stringResource(Res.string.desktop_live_search_setting_description),
                     checked = settings.desktopLiveSearch,
                 ) { settings.desktopLiveSearch = it }
+                switch(
+                    id = "desktopLibrarySearch",
+                    title = stringResource(Res.string.desktop_library_search_setting),
+                    description = stringResource(Res.string.desktop_library_search_setting_description),
+                    checked = settings.desktopLibrarySearch,
+                ) { settings.desktopLibrarySearch = it }
                 if (host.receivesTouchpadAsWheel) {
                     switch(
                         id = "desktopTouchpadScroll",
