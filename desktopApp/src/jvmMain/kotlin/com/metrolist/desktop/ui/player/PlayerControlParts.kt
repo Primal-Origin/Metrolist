@@ -196,7 +196,7 @@ internal fun Transport(
 
 /** A toggle that marks its on state with a dot, so it reads on any background. */
 @Composable
-private fun ModeButton(
+internal fun ModeButton(
     icon: ImageVector,
     label: String,
     active: Boolean,

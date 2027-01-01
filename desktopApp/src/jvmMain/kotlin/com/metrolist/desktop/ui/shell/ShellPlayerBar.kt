@@ -41,6 +41,7 @@ import com.metrolist.desktop.ui.components.PlayerDialogState
 import com.metrolist.desktop.ui.components.PlayerDialogs
 import com.metrolist.desktop.ui.components.PlayerProgressSection
 import com.metrolist.desktop.ui.components.shouldShowVideoButton
+import com.metrolist.desktop.ui.player.ModeButton
 import com.metrolist.desktop.ui.player.ToolButton
 import com.metrolist.desktop.ui.player.TrackHeader
 import com.metrolist.desktop.ui.player.Transport
@@ -175,6 +176,7 @@ private fun CompactBar(
     val showLike = !centred || compactSideWidth(barWidth) >= LikeMinSideWidth
     val shown = if (centred) setOf(BarItem.QUEUE, BarItem.LYRICS) else setOf(BarItem.QUEUE)
     val isGuest = ListenTogetherState.isListenTogetherGuest()
+    val showModes = centred && !isGuest && compactSideWidth(barWidth) >= CompactModesMinSideWidth
 
     Column(Modifier.fillMaxWidth().padding(horizontal = BarPadding, vertical = 4.dp)) {
         Progress()
@@ -185,7 +187,7 @@ private fun CompactBar(
                 dialogs = dialogs,
                 coverSize = 48.dp,
                 showLike = showLike,
-                overflow = overflowActions(dialogs, shown = shown, withModes = true, withLike = !showLike),
+                overflow = overflowActions(dialogs, shown = shown, withModes = !showModes, withLike = !showLike),
                 modifier = Modifier.weight(1f),
             )
             if (!isGuest) {
@@ -198,6 +200,7 @@ private fun CompactBar(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (showModes) ModeButtons(contentColor)
                 if (BarItem.LYRICS in shown) LyricsButton(contentColor)
                 QueueButton(contentColor)
             }
@@ -246,6 +249,25 @@ private fun Progress() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+private fun ModeButtons(contentColor: Color) {
+    val repeatMode = PlayerState.repeatMode
+    ModeButton(
+        icon = MetrolistIcons.Rounded.Shuffle,
+        label = stringResource(Res.string.shuffle),
+        active = PlayerState.shuffleEnabled,
+        contentColor = contentColor,
+        onClick = PlayerState::toggleShuffle,
+    )
+    ModeButton(
+        icon = if (repeatMode == RepeatMode.ONE) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
+        label = stringResource(Res.string.repeat),
+        active = repeatMode != RepeatMode.OFF,
+        contentColor = contentColor,
+        onClick = PlayerState::cycleRepeatMode,
+    )
 }
 
 @Composable

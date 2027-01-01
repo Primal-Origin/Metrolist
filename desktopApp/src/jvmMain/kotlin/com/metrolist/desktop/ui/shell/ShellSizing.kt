@@ -60,6 +60,9 @@ internal fun barSideWidth(barWidth: Dp): Dp = ((barWidth - barCentreWidth(barWid
 /** A compact bar at least this wide keeps the transport in the middle. */
 internal val BarCentredMinWidth = 600.dp
 
+/** Room for shuffle, repeat, lyrics and queue on one side of a compact bar. */
+internal val CompactModesMinSideWidth = 192.dp
+
 /** Previous, play and next, with the gaps around them. */
 private val CompactTransportWidth = 160.dp
 

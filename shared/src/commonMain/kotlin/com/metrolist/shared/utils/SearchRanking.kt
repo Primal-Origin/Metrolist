@@ -27,15 +27,14 @@ class SearchRanking(
     ): Double? {
         if (!isUsable) return null
         val titleWords = words(title)
-        val titleChoices = titleWords.withJoinedPairs()
-        val artistChoices = words(artists).withJoinedPairs()
+        val artistWords = words(artists)
         var total = 0.0
         var matched = 0
         var inTitle = false
         var inArtists = false
         words.forEach { word ->
-            val fromTitle = titleChoices.maxOfOrNull { closeness(word, it) } ?: 0.0
-            val fromArtists = (artistChoices.maxOfOrNull { closeness(word, it) } ?: 0.0) * ARTIST_WEIGHT
+            val fromTitle = bestOf(word, titleWords)
+            val fromArtists = bestOf(word, artistWords) * ARTIST_WEIGHT
             val best = maxOf(fromTitle, fromArtists)
             if (best > 0.0) {
                 matched++
@@ -52,26 +51,38 @@ class SearchRanking(
         return score
     }
 
+    private fun bestOf(
+        typed: String,
+        words: List<String>,
+    ): Double {
+        val single = words.maxOfOrNull { closeness(typed, it, inParts = true) } ?: 0.0
+        // Neighbours written together, so that "heatwaves" finds "Heat Waves". Only the whole pair counts.
+        val joined = words.zipWithNext { first, second -> closeness(typed, first + second, inParts = false) }
+        return maxOf(single, joined.maxOrNull() ?: 0.0)
+    }
+
     private fun closeness(
         typed: String,
         word: String,
+        inParts: Boolean,
     ): Double {
         if (typed == word) return 1.0
         if (typed.length >= 2 && word.startsWith(typed)) return 0.9
-        if (typed.length >= 4 && word.contains(typed)) return 0.7
+        if (inParts && typed.length >= 4 && word.contains(typed)) return 0.7
         val allowed =
             when {
                 typed.length <= 3 -> 0
                 typed.length <= 6 -> 1
                 else -> 2
             }
-        if (allowed == 0) return 0.0
+        // Short words with another first letter are usually other words.
+        if (allowed == 0 || (typed.length <= 5 && typed[0] != word.firstOrNull())) return 0.0
         if (abs(typed.length - word.length) <= allowed) {
             val edits = edits(typed, word)
             if (edits <= allowed) return 0.8 - 0.15 * edits
         }
         // A typo in a word that is still being typed.
-        if (typed.length >= 5 && word.length > typed.length && edits(typed, word.take(typed.length)) <= 1) return 0.55
+        if (inParts && typed.length >= 5 && word.length > typed.length && edits(typed, word.take(typed.length)) <= 1) return 0.55
         return 0.0
     }
 
@@ -108,9 +119,6 @@ class SearchRanking(
             .replace("’", "")
             .split(SEPARATORS)
             .filter { it.isNotEmpty() }
-
-    /** Adds neighbours written together, so that "heatwaves" finds "Heat Waves". */
-    private fun List<String>.withJoinedPairs(): List<String> = this + zipWithNext { first, second -> first + second }
 
     private companion object {
         const val ARTIST_WEIGHT = 0.85

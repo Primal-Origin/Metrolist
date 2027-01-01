@@ -59,6 +59,8 @@ import com.metrolist.shared.utils.withLibraryFirst
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+private const val MAX_LIKED_RESULTS = 50
+
 @Composable
 fun SearchResultsList(
     requestBackgroundFocus: () -> Unit,
@@ -67,7 +69,7 @@ fun SearchResultsList(
     val searchState = SearchState.uiState
     // A filter lists one kind of result, which stays as the search returned it.
     val libraryQuery = if (searchState.isQuerySubmitted && searchState.selectedFilter == null) searchState.query else ""
-    val library = rememberLibraryMatches(libraryQuery)
+    val library = rememberLibraryMatches(libraryQuery, MAX_LIKED_RESULTS)
     val libraryTitle = stringResource(Res.string.desktop_search_from_library)
     val uiState =
         remember(searchState, library, libraryTitle) {

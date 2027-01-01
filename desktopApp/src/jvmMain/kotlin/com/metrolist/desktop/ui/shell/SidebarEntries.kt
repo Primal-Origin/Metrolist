@@ -35,6 +35,7 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.displayThumbnailUrl
 import com.metrolist.shared.settings.HiddenLibraryItem
 import com.metrolist.shared.settings.HiddenLibraryItems
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.PlaylistCoverImage
 import com.metrolist.shared.ui.components.images.AsyncImage
@@ -98,6 +99,11 @@ internal fun sidebarEntries(
                         !it.id.startsWith("auto:") ||
                             it.id == BuiltinPlaylist.WEEKLY.id ||
                             it.id == BuiltinPlaylist.MONTHLY.id
+                    }
+                    // The heart tile above already opens the liked songs.
+                    .filterNot {
+                        Settings.shared.showLikedPlaylist &&
+                            BuiltinPlaylist.fromId(it.id.removePrefix("VL")) == BuiltinPlaylist.LIKED
                     }.visible()
                     .map { playlist ->
                         val id = playlist.id.removePrefix("VL")

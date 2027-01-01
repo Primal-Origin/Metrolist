@@ -79,6 +79,8 @@ private val LIVE_SEARCH_DELAY = 350.milliseconds
 private const val MAX_PAST_QUERIES = 2
 private const val MAX_QUERY_ROWS = 4
 private const val MAX_RESULT_ROWS = 7
+private const val MAX_LIKED_ROWS = 5
+private const val MIN_ONLINE_ROWS = 3
 
 /** One choice under the search field, listed in keyboard order. */
 internal sealed interface SearchRow {
@@ -110,7 +112,7 @@ internal fun rememberSearchRows(
     val query = text.trim()
     val live = Settings.shared.desktopLiveSearch
     var found by remember { mutableStateOf("" to emptyList<YTItem>()) }
-    val library = rememberLibraryMatches(if (focused && live) query else "")
+    val library = rememberLibraryMatches(if (focused && live) query else "", MAX_LIKED_ROWS)
 
     LaunchedEffect(query, focused, live) {
         if (!focused || !live || !hasLiveResults(query)) return@LaunchedEffect
@@ -151,7 +153,7 @@ internal fun rememberSearchRows(
     return library.map { SearchRow.Result(it, fromLibrary = true) } +
         past.map { SearchRow.Query(it, past = true) } +
         suggested.map { SearchRow.Query(it, past = false) } +
-        online.take(MAX_RESULT_ROWS - library.size).map { SearchRow.Result(it) } +
+        online.take((MAX_RESULT_ROWS - library.size).coerceAtLeast(MIN_ONLINE_ROWS)).map { SearchRow.Result(it) } +
         SearchRow.SeeAll(query)
 }
 

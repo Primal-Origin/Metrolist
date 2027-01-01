@@ -426,18 +426,6 @@ interface SongDao {
     )
     suspend fun librarySongSearchRows(): List<SongSearchRow>
 
-    /** What the person has saved, liked or downloaded, most played first. */
-    @Query(
-        """
-        SELECT song.id, song.title, song.customTitle, song.customArtist, song.albumName,
-            (SELECT GROUP_CONCAT(a.name, char(31)) FROM song_artist_map sam JOIN artist a ON a.id = sam.artistId WHERE sam.songId = song.id) AS artistNames
-        FROM song
-        WHERE song.inLibrary IS NOT NULL OR song.liked = 1 OR song.isDownloaded = 1
-        ORDER BY song.totalPlayTime DESC, song.id
-        """,
-    )
-    suspend fun ownedSongSearchRows(): List<SongSearchRow>
-
     @Transaction
     @Query(
         "SELECT *, (SELECT COUNT(1) FROM song_artist_map JOIN song ON song_artist_map.songId = song.id WHERE artistId = artist.id AND song.inLibrary IS NOT NULL) AS songCount FROM artist WHERE songCount > 0 ORDER BY rowId",

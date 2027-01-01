@@ -35,6 +35,12 @@ class SearchRankingTest {
     }
 
     @Test
+    fun findsAHalfTypedArtistWithoutMatchingAcrossWords() {
+        assertNotNull(SearchRanking("devil barr").score("Devil", "Barren Gates"))
+        assertNull(SearchRanking("devil").score("Casa de Vidro", "VALORANT"))
+    }
+
+    @Test
     fun readsPlayCounts() {
         assertEquals(195_000_000L, playCountOf("195m plays"))
         assertEquals(1_200_000L, playCountOf("1.2M views"))
