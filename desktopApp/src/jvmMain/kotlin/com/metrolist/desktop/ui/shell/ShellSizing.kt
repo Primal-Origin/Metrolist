@@ -47,7 +47,7 @@ internal data class BarSlots(
 /** Desktop icon buttons take the minimum interactive size. */
 private val BarButtonWidth = 48.dp
 private val VolumeSliderMinWidth = 72.dp
-private val LikeMinSideWidth = 260.dp
+internal val LikeMinSideWidth = 260.dp
 internal val BarPadding = 8.dp
 internal val BarGap = 16.dp
 
@@ -56,6 +56,14 @@ internal fun barCentreWidth(barWidth: Dp): Dp = (barWidth * 0.36f).coerceIn(300.
 
 /** Both sides of the bar get the same width, which keeps the transport in the middle of the window. */
 internal fun barSideWidth(barWidth: Dp): Dp = ((barWidth - barCentreWidth(barWidth) - (BarPadding + BarGap) * 2) / 2).coerceAtLeast(0.dp)
+
+/** A compact bar at least this wide keeps the transport in the middle. */
+internal val BarCentredMinWidth = 600.dp
+
+/** Previous, play and next, with the gaps around them. */
+private val CompactTransportWidth = 160.dp
+
+internal fun compactSideWidth(barWidth: Dp): Dp = ((barWidth - CompactTransportWidth - BarPadding * 2 - 16.dp) / 2).coerceAtLeast(0.dp)
 
 internal fun barSlots(barWidth: Dp): BarSlots {
     val side = barSideWidth(barWidth)

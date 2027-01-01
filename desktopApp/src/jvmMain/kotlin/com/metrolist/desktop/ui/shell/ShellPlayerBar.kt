@@ -90,7 +90,7 @@ internal fun ShellPlayerBar() {
 
     Column(Modifier.fillMaxWidth().cursorContextMenu(menu).background(shellFrameColor())) {
         if (barWidth < BarCompactWidth) {
-            CompactBar(contentColor, menu, dialogs)
+            CompactBar(contentColor, barWidth, menu, dialogs)
         } else {
             WideBar(contentColor, barWidth, menu, dialogs)
         }
@@ -139,15 +139,7 @@ private fun WideBar(
                     onClick = { PlayerState.showMiniplayer = !PlayerState.showMiniplayer },
                 )
             }
-            if (BarItem.LYRICS in slots.items) {
-                ToolButton(
-                    icon = MetrolistIcons.Outlined.Lyrics,
-                    label = stringResource(Res.string.lyrics),
-                    contentColor = contentColor,
-                    active = UiState.showLyricsDrawer,
-                    onClick = { LyricsState.toggleLyricsDrawer() },
-                )
-            }
+            if (BarItem.LYRICS in slots.items) LyricsButton(contentColor)
             if (BarItem.QUEUE in slots.items) QueueButton(contentColor)
             if (BarItem.VOLUME in slots.items) {
                 if (slots.volumeSlider) {
@@ -168,12 +160,22 @@ private fun WideBar(
     }
 }
 
+/**
+ * Progress over one row. With room for it the transport sits in the middle between two equal sides, as in the wide
+ * bar. A narrower window gives that room to the title.
+ */
 @Composable
 private fun CompactBar(
     contentColor: Color,
+    barWidth: Dp,
     menu: CursorContextMenuState,
     dialogs: PlayerDialogState,
 ) {
+    val centred = barWidth >= BarCentredMinWidth
+    val showLike = !centred || compactSideWidth(barWidth) >= LikeMinSideWidth
+    val shown = if (centred) setOf(BarItem.QUEUE, BarItem.LYRICS) else setOf(BarItem.QUEUE)
+    val isGuest = ListenTogetherState.isListenTogetherGuest()
+
     Column(Modifier.fillMaxWidth().padding(horizontal = BarPadding, vertical = 4.dp)) {
         Progress()
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -182,15 +184,23 @@ private fun CompactBar(
                 menu = menu,
                 dialogs = dialogs,
                 coverSize = 48.dp,
-                showLike = true,
-                overflow = overflowActions(dialogs, shown = setOf(BarItem.QUEUE), withModes = true, withLike = false),
+                showLike = showLike,
+                overflow = overflowActions(dialogs, shown = shown, withModes = true, withLike = !showLike),
                 modifier = Modifier.weight(1f),
             )
-            if (!ListenTogetherState.isListenTogetherGuest()) {
+            if (!isGuest) {
                 Spacer(Modifier.width(8.dp))
                 Transport(contentColor, playSize = 40.dp, showModes = false, modifier = Modifier)
+                Spacer(Modifier.width(8.dp))
             }
-            QueueButton(contentColor)
+            Row(
+                if (centred) Modifier.weight(1f) else Modifier,
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (BarItem.LYRICS in shown) LyricsButton(contentColor)
+                QueueButton(contentColor)
+            }
         }
     }
 }
@@ -236,6 +246,17 @@ private fun Progress() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+private fun LyricsButton(contentColor: Color) {
+    ToolButton(
+        icon = MetrolistIcons.Outlined.Lyrics,
+        label = stringResource(Res.string.lyrics),
+        contentColor = contentColor,
+        active = UiState.showLyricsDrawer,
+        onClick = { LyricsState.toggleLyricsDrawer() },
+    )
 }
 
 @Composable
