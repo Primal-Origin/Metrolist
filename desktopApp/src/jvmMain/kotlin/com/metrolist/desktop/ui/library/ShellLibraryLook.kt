@@ -52,6 +52,7 @@ import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.thumbnailAspectRatio
 import com.metrolist.shared.settings.ArtistNameAliases
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.displayName
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.AiBadge
 import com.metrolist.shared.ui.components.Artwork
