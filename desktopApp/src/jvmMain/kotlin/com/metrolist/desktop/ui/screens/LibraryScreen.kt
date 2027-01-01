@@ -45,6 +45,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +60,7 @@ import com.metrolist.desktop.state.content.LibraryState
 import com.metrolist.desktop.state.content.PlaylistAlbumState
 import com.metrolist.desktop.state.content.PodcastState
 import com.metrolist.desktop.state.playback.PlayerState
+import com.metrolist.desktop.ui.cards.CardShape
 import com.metrolist.desktop.ui.components.AlbumContextMenu
 import com.metrolist.desktop.ui.components.ArtistContextMenu
 import com.metrolist.desktop.ui.components.EpisodeContextMenu
@@ -66,6 +68,7 @@ import com.metrolist.desktop.ui.components.LibraryItemContextMenu
 import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.SongContextMenu
+import com.metrolist.desktop.ui.library.ShellLibraryLook
 import com.metrolist.desktop.utils.pickDesktopFile
 import com.metrolist.desktop.utils.playlistCoverExtensions
 import com.metrolist.desktop.utils.readPlaylistCover
@@ -222,6 +225,7 @@ fun LibraryScreen(
     val hiddenItemKeys = remember(hiddenItemVersion) { HiddenLibraryItems.keys() }
     val hiddenItems = remember(hiddenItemVersion) { HiddenLibraryItems.all() }
     val autoPlaylists = libraryAutoPlaylists()
+    val look = ShellLibraryLook.takeIf { Settings.shared.desktopShellLibrary }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -288,16 +292,23 @@ fun LibraryScreen(
                 onLoadMoreContentMatches = LibraryContentState::loadMoreContentMatches,
                 onSearchDescendingChange = LibraryContentState::setSearchDescending,
                 scrollState = activeLibraryGridState,
+                look = look,
                 itemContainer = { hiddenItem, item, isGridView, onClick, itemContent ->
                     val playlist = item as? PlaylistItem
                     val contextMenu = rememberCursorContextMenuState()
                     val menuMount = remember(hiddenItem.key) { LibraryItemMenuMount() }
-                    LibraryItemContainer(
-                        isGridView = isGridView,
-                        onMenuClick = contextMenu::open,
-                        modifier = Modifier.cursorContextMenu(contextMenu).clickable(onClick = onClick),
-                    ) {
-                        itemContent()
+                    val actions = Modifier.cursorContextMenu(contextMenu).clickable(onClick = onClick)
+                    if (look != null && isGridView) {
+                        // The look's cards draw their own highlight and padding.
+                        Box(Modifier.clip(CardShape).then(actions)) { itemContent() }
+                    } else {
+                        LibraryItemContainer(
+                            isGridView = isGridView,
+                            onMenuClick = contextMenu::open,
+                            modifier = actions,
+                        ) {
+                            itemContent()
+                        }
                     }
                     if (contextMenu.expanded) menuMount.mounted = true
                     if (menuMount.mounted) {

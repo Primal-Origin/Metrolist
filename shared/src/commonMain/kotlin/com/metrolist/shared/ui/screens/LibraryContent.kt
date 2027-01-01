@@ -229,6 +229,32 @@ data class LibraryAutoPlaylist(
     val badge: String? = null,
 )
 
+/** Draws the library's entries in place of the default cards and rows. */
+interface LibraryLook {
+    /** Space between grid cells, whose cards pad themselves. */
+    val gridGap: Dp
+
+    /** The part of the grid's side padding that a card takes up itself. */
+    val cardInset: Dp
+
+    @Composable
+    fun AutoPlaylist(
+        playlist: LibraryAutoPlaylist,
+        isGridView: Boolean,
+        artworkModifier: Modifier,
+    )
+
+    @Composable
+    fun Item(
+        item: YTItem,
+        isGridView: Boolean,
+        artworkModifier: Modifier,
+        isCurrent: Boolean,
+        isPlaying: Boolean,
+        reorderHandle: (@Composable (Modifier) -> Unit)?,
+    )
+}
+
 @Composable
 fun rememberLibrarySearchScrollState(
     query: String,
@@ -290,6 +316,7 @@ fun LibraryContent(
     downloadedItems: List<SongItem> = emptyList(),
     downloadedAlbums: List<AlbumItem> = emptyList(),
     downloadedCollectionSongIds: Map<String, List<String>> = emptyMap(),
+    look: LibraryLook? = null,
 ) {
     val currentSongIdState = rememberUpdatedState(currentSongId)
     val isPlayingState = rememberUpdatedState(isPlaying)
@@ -533,8 +560,18 @@ fun LibraryContent(
                 } else {
                     LibraryGridCells(gridColumns)
                 },
-                horizontalGap = if (sizedGrid) GridTileSpacing else gridGap,
-                verticalGap = if (sizedGrid) GridRowSpacing else gridGap,
+                horizontalGap =
+                    when {
+                        look != null && isGridView -> look.gridGap
+                        sizedGrid -> GridTileSpacing
+                        else -> gridGap
+                    },
+                verticalGap =
+                    when {
+                        look != null && isGridView -> look.gridGap
+                        sizedGrid -> GridRowSpacing
+                        else -> gridGap
+                    },
             )
         val retainedScrollState = scrollState
         val motionScheme = MaterialTheme.motionScheme
@@ -584,6 +621,7 @@ fun LibraryContent(
                     }
                     val reorderScrollConnection =
                         remember(reorderState) { LibraryReorderScrollConnection { reorderState.isAnyItemDragging } }
+                    val cardInset = if (isGridView) look?.cardInset ?: 0.dp else 0.dp
                     DragScrollableGrid(
                         desktopScrollbar = true,
                         columns = layout.columns,
@@ -597,8 +635,8 @@ fun LibraryContent(
                         contentPadding =
                             PaddingValues(
                                 top = topPadding,
-                                start = 16.dp,
-                                end = 16.dp,
+                                start = 16.dp - cardInset,
+                                end = 16.dp - cardInset,
                                 bottom = bottomPadding + extraBottomPadding,
                             ),
                         horizontalArrangement = Arrangement.spacedBy(layout.horizontalGap),
@@ -606,6 +644,7 @@ fun LibraryContent(
                     ) {
                         item(key = "library_header", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
                             LibraryHeader(
+                                modifier = Modifier.padding(horizontal = cardInset),
                                 text = text,
                                 selectedFilter = effectiveFilter,
                                 isGridView = isGridView,
@@ -624,7 +663,7 @@ fun LibraryContent(
                                     onQueryChange = onSearchQueryChange,
                                     onClose = toggleSearch,
                                     placeholder = text.searchPlaceholder,
-                                    modifier = Modifier.padding(top = 8.dp),
+                                    modifier = Modifier.padding(start = cardInset, top = 8.dp, end = cardInset),
                                 )
                             }
                         }
@@ -674,7 +713,12 @@ fun LibraryContent(
                                     isGridView,
                                     { onAutoPlaylistClick(playlist.type) },
                                 ) {
-                                    AutoPlaylistItem(playlist, isGridView, sharedArtwork("auto_${playlist.type}"))
+                                    val artworkModifier = sharedArtwork("auto_${playlist.type}")
+                                    if (look != null) {
+                                        look.AutoPlaylist(playlist, isGridView, artworkModifier)
+                                    } else {
+                                        AutoPlaylistItem(playlist, isGridView, artworkModifier)
+                                    }
                                 }
                             }
                         }
@@ -745,30 +789,37 @@ fun LibraryContent(
                                             dispatchLibraryItemClick(searchedItems, index, onPlaySongs, onItemClick)
                                         },
                                     ) {
-                                        LibraryItem(
-                                            artistLabel = text.artist,
-                                            item = item,
-                                            isGridView = isGridView,
-                                            artworkModifier = sharedArtwork(item.libraryReorderKey),
-                                            isCurrent = item is SongItem && playback.isCurrent,
-                                            isPlaying = playback.isPlaying,
-                                            reorderHandle =
-                                                if (reorderEnabled && searchedItems.size > 1) {
-                                                    { modifier ->
-                                                        ReorderMenu(
-                                                            onMoveUp = moveTo(index - 1),
-                                                            onMoveDown = moveTo(index + 1),
-                                                            onMoveToTop = moveTo(0),
-                                                            onMoveToBottom = moveTo(searchedItems.lastIndex),
-                                                            modifier = modifier,
-                                                            dragHandleModifier = dragHandleModifier,
-                                                            onArtwork = true,
-                                                        )
-                                                    }
-                                                } else {
-                                                    null
-                                                },
-                                        )
+                                        val reorderHandle: (@Composable (Modifier) -> Unit)? =
+                                            if (reorderEnabled && searchedItems.size > 1) {
+                                                { modifier ->
+                                                    ReorderMenu(
+                                                        onMoveUp = moveTo(index - 1),
+                                                        onMoveDown = moveTo(index + 1),
+                                                        onMoveToTop = moveTo(0),
+                                                        onMoveToBottom = moveTo(searchedItems.lastIndex),
+                                                        modifier = modifier,
+                                                        dragHandleModifier = dragHandleModifier,
+                                                        onArtwork = true,
+                                                    )
+                                                }
+                                            } else {
+                                                null
+                                            }
+                                        val artworkModifier = sharedArtwork(item.libraryReorderKey)
+                                        val isCurrent = item is SongItem && playback.isCurrent
+                                        if (look != null) {
+                                            look.Item(item, isGridView, artworkModifier, isCurrent, playback.isPlaying, reorderHandle)
+                                        } else {
+                                            LibraryItem(
+                                                artistLabel = text.artist,
+                                                item = item,
+                                                isGridView = isGridView,
+                                                artworkModifier = artworkModifier,
+                                                isCurrent = isCurrent,
+                                                isPlaying = playback.isPlaying,
+                                                reorderHandle = reorderHandle,
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -825,6 +876,7 @@ private fun LibraryHeader(
     onSearchToggle: () -> Unit,
     onFilterChange: (LibraryFilter?) -> Unit,
     onGridViewChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var gridSizeExpanded by remember { mutableStateOf(false) }
     var gridSizeMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
@@ -847,7 +899,7 @@ private fun LibraryHeader(
             }
         }
     val visibleFilter = selectedFilter.takeIf { it in filterOptions }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChipShelf(
             options = filterOptions,
             selectedOption = visibleFilter,
@@ -1382,7 +1434,7 @@ private fun libraryPlaytime(item: YTItem): Long? =
     }
 
 @Composable
-private fun DownloadedCollectionIcon(modifier: Modifier = Modifier) {
+fun DownloadedCollectionIcon(modifier: Modifier = Modifier) {
     Icon(
         imageVector = SongStatusIcons.Downloaded,
         contentDescription = stringResource(Res.string.filter_downloaded),

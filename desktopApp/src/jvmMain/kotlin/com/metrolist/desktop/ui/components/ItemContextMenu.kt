@@ -1070,7 +1070,7 @@ private fun launchTrackedMenuQueueAction(
     sharedMenuQueueAdditions.enqueue(item, existingSongs, playback, invoke)
 }
 
-private fun withMediaSongs(
+internal fun withMediaSongs(
     item: YTItem,
     existingSongs: List<SongItem>,
     action: (List<SongItem>) -> Unit,

@@ -575,6 +575,10 @@
     <!-- Translators: Slider that sets how far a touchpad swipe scrolls. -->
     <string name="desktop_touchpad_speed_setting">Touchpad scroll speed</string>
     <!-- Translators: Setting that puts Home and Settings buttons on either side of a centred search field. -->
+    <string name="desktop_home_setting">Spotify-style Home</string>
+    <string name="desktop_home_setting_description">Quick-access tiles and full-width rows of cards</string>
+    <string name="desktop_library_setting">Spotify-style Library</string>
+    <string name="desktop_library_setting_description">Flat cards that highlight and offer play on hover</string>
     <string name="desktop_top_bar_setting">Centred top bar</string>
     <!-- Translators: Summary under the centred top bar setting. -->
     <string name="desktop_top_bar_setting_description">Home and Settings beside the search field</string>

@@ -7,7 +7,7 @@ val HomeShelf.pageKey: String
         listOf(feedChip?.browseId ?: "FEmusic_home", feedChip?.params, key, browseId, params)
             .joinToString("") { value -> value?.let { "${it.length}:$it" } ?: "-1:" }
 
-internal fun HomeShelf.headerNavigationAction(hasSectionPage: Boolean): HomeShelfHeaderAction =
+fun HomeShelf.headerNavigationAction(hasSectionPage: Boolean): HomeShelfHeaderAction =
     if (hasSectionPage && items.isNotEmpty() && style != HomeShelfStyle.MOOD_AND_GENRES) {
         HomeShelfHeaderAction.LOCAL
     } else {

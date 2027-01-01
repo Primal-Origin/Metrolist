@@ -18,6 +18,10 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.metrolist.shared.generated.resources.*
+import com.metrolist.shared.generated.resources.desktop_home_setting
+import com.metrolist.shared.generated.resources.desktop_home_setting_description
+import com.metrolist.shared.generated.resources.desktop_library_setting
+import com.metrolist.shared.generated.resources.desktop_library_setting_description
 import com.metrolist.shared.generated.resources.desktop_sidebar_setting
 import com.metrolist.shared.generated.resources.desktop_sidebar_setting_description
 import com.metrolist.shared.generated.resources.desktop_top_bar_setting
@@ -353,6 +357,18 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     // The Stage layout has its own top bar with the player in it.
                     enabled = selectedAppLayout == AppLayout.EXPRESS,
                 ) { settings.desktopShellTopBar = it }
+                switch(
+                    id = "desktopShellHome",
+                    title = stringResource(Res.string.desktop_home_setting),
+                    description = stringResource(Res.string.desktop_home_setting_description),
+                    checked = settings.desktopShellHome,
+                ) { settings.desktopShellHome = it }
+                switch(
+                    id = "desktopShellLibrary",
+                    title = stringResource(Res.string.desktop_library_setting),
+                    description = stringResource(Res.string.desktop_library_setting_description),
+                    checked = settings.desktopShellLibrary,
+                ) { settings.desktopShellLibrary = it }
                 switch(
                     id = "desktopLiveSearch",
                     title = stringResource(Res.string.desktop_live_search_setting),

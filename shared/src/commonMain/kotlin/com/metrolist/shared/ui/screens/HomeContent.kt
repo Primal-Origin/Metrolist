@@ -196,6 +196,13 @@ data class HomeContentText(
     val homeUnavailable: String,
 )
 
+/** Lets a platform draw some shelves its own way. The rest keep the default layout. */
+@Immutable
+class HomeShelfOverride(
+    val handles: (HomeShelf) -> Boolean,
+    val content: @Composable (HomeShelf) -> Unit,
+)
+
 @Composable
 fun HomeContent(
     uiState: HomeUiState,
@@ -224,6 +231,7 @@ fun HomeContent(
     header: (LazyListScope.(horizontalShelves: Boolean) -> Unit)? = null,
     shelfCache: HomeShelfCache? = null,
     onPlaySongs: ((List<SongItem>) -> Unit)? = null,
+    shelfOverride: HomeShelfOverride? = null,
 ) {
     val activeSongId =
         remember(currentSongId) {
@@ -263,33 +271,61 @@ fun HomeContent(
         ) {
             header?.invoke(this, horizontalShelves)
 
-            renderHomeShelves(
-                shelves = effectiveShelves,
-                shuffleLabel = text.shuffle,
-                onItemClick = onItemClick,
-                onVideoItemClick = onVideoItemClick,
-                onSpeedDialItemClick = onSpeedDialItemClick,
-                onItemLongClick = onItemLongClick,
-                onShuffleSongs = onShuffleSongs,
-                onPlaySongs = onPlaySongs,
-                onLibraryClick = onLibraryClick,
-                onLocalShelfClick = onLocalShelfClick,
-                onSpeedDialItemLongClick = onSpeedDialItemLongClick,
-                onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
-                onArtistClick = onArtistClick,
-                currentSongId = activeSongId,
-                isPlaying = isPlaying,
-                isItemEnabled = isItemEnabled,
-                onShowSurpriseMenu = onShowSurpriseMenu,
-                onShowSurpriseSecondaryMenu = onShowSurpriseSecondaryMenu,
-                isLandscape = horizontalShelves,
-                speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
-                isWide = isWide,
-                contentWidth = contentWidth,
-                itemFadeInSpec = itemFadeInSpec,
-                itemPlacementSpec = itemPlacementSpec,
-                itemFadeOutSpec = itemFadeOutSpec,
-            )
+            fun renderDefault(list: List<HomeShelf>) {
+                renderHomeShelves(
+                    shelves = list,
+                    shuffleLabel = text.shuffle,
+                    onItemClick = onItemClick,
+                    onVideoItemClick = onVideoItemClick,
+                    onSpeedDialItemClick = onSpeedDialItemClick,
+                    onItemLongClick = onItemLongClick,
+                    onShuffleSongs = onShuffleSongs,
+                    onPlaySongs = onPlaySongs,
+                    onLibraryClick = onLibraryClick,
+                    onLocalShelfClick = onLocalShelfClick,
+                    onSpeedDialItemLongClick = onSpeedDialItemLongClick,
+                    onSpeedDialItemSecondaryClick = onSpeedDialItemSecondaryClick,
+                    onArtistClick = onArtistClick,
+                    currentSongId = activeSongId,
+                    isPlaying = isPlaying,
+                    isItemEnabled = isItemEnabled,
+                    onShowSurpriseMenu = onShowSurpriseMenu,
+                    onShowSurpriseSecondaryMenu = onShowSurpriseSecondaryMenu,
+                    isLandscape = horizontalShelves,
+                    speedDialSurpriseAtEndOfFirstPage = speedDialSurpriseAtEndOfFirstPage,
+                    isWide = isWide,
+                    contentWidth = contentWidth,
+                    itemFadeInSpec = itemFadeInSpec,
+                    itemPlacementSpec = itemPlacementSpec,
+                    itemFadeOutSpec = itemFadeOutSpec,
+                )
+            }
+
+            if (shelfOverride == null) {
+                renderDefault(effectiveShelves)
+            } else {
+                effectiveShelves.forEach { shelf ->
+                    if (shelfOverride.handles(shelf)) {
+                        item(key = shelf.key, contentType = "override_${shelf.style}") {
+                            Box(
+                                Modifier
+                                    .animateItem(
+                                        fadeInSpec = itemFadeInSpec,
+                                        placementSpec = itemPlacementSpec,
+                                        fadeOutSpec = itemFadeOutSpec,
+                                    ).fillMaxWidth(),
+                                contentAlignment = Alignment.TopCenter,
+                            ) {
+                                Box(Modifier.widthIn(max = ContentMaxWidth).fillMaxWidth()) {
+                                    shelfOverride.content(shelf)
+                                }
+                            }
+                        }
+                    } else {
+                        renderDefault(listOf(shelf))
+                    }
+                }
+            }
 
             if (uiState.isContentLoading || uiState.isLoadingMore) {
                 item(key = "home_content_loading") {
@@ -1218,7 +1254,7 @@ private fun HomeListItem(
     )
 }
 
-internal fun homeCardSubtitle(item: YTItem): String? =
+fun homeCardSubtitle(item: YTItem): String? =
     when (item) {
         is PlaylistItem -> {
             item.subtitle

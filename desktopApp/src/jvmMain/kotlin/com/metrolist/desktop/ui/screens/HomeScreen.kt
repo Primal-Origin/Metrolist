@@ -43,6 +43,7 @@ import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.RetryableError
 import com.metrolist.desktop.ui.components.SongContextMenu
+import com.metrolist.desktop.ui.home.rememberShellHomeShelves
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.home_load_failed
 import com.metrolist.shared.generated.resources.pin_to_speed_dial
@@ -60,6 +61,7 @@ import com.metrolist.shared.model.PodcastItem
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.toSongItem
+import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.ChipShelf
 import com.metrolist.shared.ui.components.DesktopHorizontalScrollControls
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
@@ -72,6 +74,7 @@ import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.screens.HomeContent
+import com.metrolist.shared.ui.screens.HomeShelf
 import com.metrolist.shared.ui.screens.forOfflineMode
 import com.metrolist.shared.ui.screens.homeContentText
 import com.metrolist.shared.ui.screens.offlineHomeEmptyText
@@ -94,6 +97,29 @@ fun HomeScreen() {
         contextMenu.dismiss()
     }
 
+    val openItemMenu: (YTItem) -> Unit = { item ->
+        if (item !is BrowseItem) {
+            selectedMenuItem = item
+            showSurpriseMenu = false
+            contextMenu.open()
+        }
+    }
+    val openSurpriseMenu: () -> Unit = {
+        selectedMenuItem = null
+        showSurpriseMenu = true
+        contextMenu.open()
+    }
+    val openSection: (HomeShelf) -> Unit = { shelf ->
+        DesktopNavigation.navigate(Screen.HomeSection(shelf.pageKey, shelf.title, shelf.toHomeSection()))
+    }
+    val shellShelves =
+        rememberShellHomeShelves(
+            onItemClick = ::openHomeItem,
+            onItemMenu = openItemMenu,
+            onShowSurpriseMenu = openSurpriseMenu,
+            onOpenSection = openSection,
+        )
+
     if (uiState.showLoadingPlaceholder) {
         HomeLoadingPlaceholder(Modifier.fillMaxSize().padding(top = MdSpacing.sm))
         return
@@ -114,35 +140,13 @@ fun HomeScreen() {
             uiState = uiState,
             text = homeContentText(),
             onItemClick = ::openHomeItem,
-            onLocalShelfClick = { shelf ->
-                DesktopNavigation.navigate(Screen.HomeSection(shelf.pageKey, shelf.title, shelf.toHomeSection()))
-            },
-            onItemLongClick = { item ->
-                if (item !is BrowseItem) {
-                    selectedMenuItem = item
-                    showSurpriseMenu = false
-                    contextMenu.open()
-                }
-            },
+            onLocalShelfClick = openSection,
+            onItemLongClick = openItemMenu,
             onShuffleSongs = { songs -> PlayerState.shuffleQueue(songs) },
             onPlaySongs = { songs -> songs.firstOrNull()?.let { PlayerState.playTrack(it, songs) } },
-            onSpeedDialItemSecondaryClick = { item ->
-                if (item !is BrowseItem) {
-                    selectedMenuItem = item
-                    showSurpriseMenu = false
-                    contextMenu.open()
-                }
-            },
-            onShowSurpriseMenu = {
-                selectedMenuItem = null
-                showSurpriseMenu = true
-                contextMenu.open()
-            },
-            onShowSurpriseSecondaryMenu = {
-                selectedMenuItem = null
-                showSurpriseMenu = true
-                contextMenu.open()
-            },
+            onSpeedDialItemSecondaryClick = openItemMenu,
+            onShowSurpriseMenu = openSurpriseMenu,
+            onShowSurpriseSecondaryMenu = openSurpriseMenu,
             onLoadMore = HomeState::loadMoreSections,
             shelves = if (uiState.isContentLoading) emptyList() else null,
             onArtistClick = ArtistState::fetchArtistData,
@@ -151,6 +155,7 @@ fun HomeScreen() {
             listState = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp),
+            shelfOverride = shellShelves.takeIf { Settings.shared.desktopShellHome },
             header = { horizontalShelves ->
                 if (uiState.chips.isNotEmpty()) {
                     item(key = "chips") {

@@ -99,6 +99,8 @@ import com.metrolist.shared.constants.DesktopPlayerPanelOpenKey
 import com.metrolist.shared.constants.DesktopPlayingFromKey
 import com.metrolist.shared.constants.DesktopQueuePaneWidthKey
 import com.metrolist.shared.constants.DesktopRenderBackendKey
+import com.metrolist.shared.constants.DesktopShellHomeKey
+import com.metrolist.shared.constants.DesktopShellLibraryKey
 import com.metrolist.shared.constants.DesktopShellPlayerBarKey
 import com.metrolist.shared.constants.DesktopShellTopBarKey
 import com.metrolist.shared.constants.DesktopSidebarFoldedKey
@@ -492,6 +494,8 @@ class Settings(
     var desktopSidebarNavFolded by preference(DesktopSidebarNavFoldedKey, false)
     var desktopShellTopBar by preference(DesktopShellTopBarKey, true)
     var desktopShellPlayerBar by preference(DesktopShellPlayerBarKey, true)
+    var desktopShellHome by preference(DesktopShellHomeKey, true)
+    var desktopShellLibrary by preference(DesktopShellLibraryKey, true)
     var desktopPlayingFrom by preference(DesktopPlayingFromKey, "")
     var desktopPlayerBottomBar by preference(DesktopPlayerBottomBarKey, true)
     var desktopPlayerPanelLeft by preference(DesktopPlayerPanelLeftKey, false)
