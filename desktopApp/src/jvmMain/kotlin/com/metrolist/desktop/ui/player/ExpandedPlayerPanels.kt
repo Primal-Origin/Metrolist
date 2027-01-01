@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.metrolist.desktop.state.app.UiState
 import com.metrolist.desktop.state.playback.LyricsState
+import com.metrolist.shared.settings.Settings
 
 /**
  * While the desktop player covers the app it owns the queue and lyrics flags, so the existing shortcuts and menu
@@ -47,7 +48,7 @@ internal object ExpandedPlayerPanels {
 
     fun release() {
         if (!owned) return
-        UiState.playerPanels.canShowBoth = true
+        UiState.playerPanels.canShowBoth = !Settings.shared.desktopSidebar
         UiState.showPersistentPlayerDrawer = homeQueue
         UiState.showLyricsDrawer = homeLyrics
         owned = false

@@ -102,6 +102,7 @@ import com.metrolist.desktop.ui.components.transitionEditorSideSheetWidth
 import com.metrolist.desktop.ui.player.ExpandedPlayerPanels
 import com.metrolist.desktop.ui.shell.ShellPage
 import com.metrolist.desktop.ui.shell.ShellPlayerBar
+import com.metrolist.desktop.ui.shell.ShellSidePanel
 import com.metrolist.desktop.ui.shell.SidebarScaffold
 import com.metrolist.desktop.ui.shell.shellFrameColor
 import com.metrolist.desktop.ui.shell.shellPanels
@@ -509,7 +510,9 @@ private fun ColumnScope.MainLayoutContent(
         val availableSupportingWidth =
             overlayWidth - LayoutConstants.MinimumPrimaryPaneWidth - startPadding - MainContentPadding - dockedEditorWidth
         val playerDrawersOverlayContent = availableSupportingWidth < MinimumPlayerPaneWidth + ResizeHandleWidth
-        val canShowBoth = availableSupportingWidth >= (MinimumPlayerPaneWidth + ResizeHandleWidth) * 2
+        // The redesigned shell docks one panel with a tab for each, in place of two panes side by side.
+        val singleSidePanel = Settings.shared.desktopSidebar
+        val canShowBoth = !singleSidePanel && availableSupportingWidth >= (MinimumPlayerPaneWidth + ResizeHandleWidth) * 2
         val deviceConnectWidth = deviceConnectSideSheetWidth(maxWidth)
         val deviceConnectOverlaysContent = maxWidth - deviceConnectWidth < LayoutConstants.MinimumPrimaryPaneWidth
 
@@ -561,7 +564,42 @@ private fun ColumnScope.MainLayoutContent(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
 
-                if (!playerDrawersOverlayContent) {
+                if (!playerDrawersOverlayContent && singleSidePanel) {
+                    AnimatedVisibility(
+                        visible = isQueueOpen || isLyricsOpen,
+                        enter =
+                            expandHorizontally(
+                                expandFrom = Alignment.End,
+                                animationSpec =
+                                    spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow,
+                                    ),
+                            ) + fadeIn(animationSpec = tween(200)),
+                        exit =
+                            shrinkHorizontally(
+                                shrinkTowards = Alignment.End,
+                                animationSpec =
+                                    spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMedium,
+                                    ),
+                            ) + fadeOut(animationSpec = tween(150)),
+                    ) {
+                        Row(modifier = Modifier.fillMaxHeight()) {
+                            PaneResizeHandle(
+                                widthPreference = queueWidthPreference,
+                                maxWidth = maxQueueWidth,
+                            )
+                            ShellSidePanel(
+                                lyricsOpen = isLyricsOpen,
+                                queueOpen = isQueueOpen,
+                                colorScheme = colorScheme,
+                                modifier = Modifier.width(preferredQueueWidth.coerceAtMost(maxQueueWidth)).fillMaxHeight(),
+                            )
+                        }
+                    }
+                } else if (!playerDrawersOverlayContent) {
                     AnimatedVisibility(
                         visible = isQueueOpen,
                         enter =
@@ -640,7 +678,22 @@ private fun ColumnScope.MainLayoutContent(
                 TransitionEditorSideSheet(panelWidth = transitionEditorWidth)
             }
 
-            if (playerDrawersOverlayContent && !ExpandedPlayerPanels.coversApp) {
+            if (playerDrawersOverlayContent && singleSidePanel && !ExpandedPlayerPanels.coversApp) {
+                val width = minOf(preferredQueueWidth, overlayWidth - dockedEditorWidth)
+                if ((isQueueOpen || isLyricsOpen) && width >= MinimumPlayerPaneWidth) {
+                    ShellSidePanel(
+                        lyricsOpen = isLyricsOpen,
+                        queueOpen = isQueueOpen,
+                        colorScheme = colorScheme,
+                        modifier =
+                            Modifier
+                                .align(Alignment.CenterEnd)
+                                .padding(end = dockedEditorWidth + MainContentPadding, bottom = MainContentPadding)
+                                .width(width)
+                                .fillMaxHeight(),
+                    )
+                }
+            } else if (playerDrawersOverlayContent && !ExpandedPlayerPanels.coversApp) {
                 // The drawers slide over the content, never over the docked editor.
                 Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = dockedEditorWidth)) {
                     PersistentPlayerDrawer(

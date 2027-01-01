@@ -273,14 +273,15 @@ internal fun LyricsSection(
     textPosition: String = Settings.shared.lyricsTextPosition,
     allowProgressiveBlur: Boolean = true,
     anchorRatio: Float = 0.5f,
+    textColor: Color = playerContentColor(),
+    visible: Boolean = true,
 ) {
-    val lyricsTextColor = playerContentColor()
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
             DesktopLyricsContent(
-                textColor = lyricsTextColor,
+                textColor = textColor,
                 textSizeMultiplier = textSizeMultiplier,
-                isVisible = UiState.showLyricsDrawer && !UiState.videoFullscreenObscuresPlayer,
+                isVisible = visible && UiState.showLyricsDrawer && !UiState.videoFullscreenObscuresPlayer,
                 textPosition = textPosition,
                 allowProgressiveBlur = allowProgressiveBlur,
                 anchorRatio = anchorRatio,
@@ -297,7 +298,7 @@ internal fun LyricsSection(
                     LyricsState.updateLyricsOffset(offset)
                 },
                 onDone = { LyricsState.showLyricsOffsetEditor = false },
-                contentColor = lyricsTextColor,
+                contentColor = textColor,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }

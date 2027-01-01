@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.playback.ListenTogetherState
 import com.metrolist.desktop.ui.components.LyricsSection
@@ -47,9 +48,12 @@ internal fun SidePanel(
     modifier: Modifier = Modifier,
     centred: Boolean = false,
     mirrored: Boolean = false,
+    visible: Boolean = true,
+    tabSpacing: Dp = 24.dp,
+    actions: @Composable () -> Unit = {},
 ) {
     Column(modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
-        PanelHeader(tab, contentColor, centred, mirrored)
+        PanelHeader(tab, contentColor, centred, mirrored, tabSpacing, actions)
         Spacer(Modifier.height(8.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (tab == SidePanelTab.LYRICS) {
@@ -60,6 +64,8 @@ internal fun SidePanel(
                     allowProgressiveBlur = false,
                     // The current line sits in the upper part, leaving room to read what comes next.
                     anchorRatio = 0.25f,
+                    textColor = contentColor,
+                    visible = visible,
                 )
             } else {
                 QueuePanel(contentColor, centred)
@@ -78,9 +84,12 @@ private fun PanelHeader(
     contentColor: Color,
     centred: Boolean,
     mirrored: Boolean,
+    tabSpacing: Dp,
+    actions: @Composable () -> Unit,
 ) {
     val tabs: @Composable () -> Unit = {
-        Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        // A narrow docked panel closes the tabs up to keep its buttons on screen.
+        Row(Modifier.padding(horizontal = tabSpacing - 16.dp), horizontalArrangement = Arrangement.spacedBy(tabSpacing)) {
             PanelTab(stringResource(Res.string.queue), tab == SidePanelTab.QUEUE, contentColor) {
                 ExpandedPlayerPanels.open(SidePanelTab.QUEUE)
             }
@@ -119,6 +128,7 @@ private fun PanelHeader(
         } else {
             tabs()
             Spacer(Modifier.weight(1f))
+            actions()
             lock()
             close()
         }

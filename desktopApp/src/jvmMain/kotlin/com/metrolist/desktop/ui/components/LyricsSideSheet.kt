@@ -241,24 +241,7 @@ internal fun DesktopLyricsContent(
                 }
 
                 Box(modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                    val currentSongId = PlayerState.currentTrack?.id
-                    LaunchedEffect(
-                        currentSongId,
-                        Settings.shared.lyricsFetchProviders,
-                    ) {
-                        if (currentSongId != null) {
-                            PlayerState.currentTrack?.let { track ->
-                                val currentProvider =
-                                    LyricsState.currentLyricsProvider?.let {
-                                        LyricsProvider.parseTokenFromSettings(it)
-                                    }
-                                val isCurrentProviderDisabled =
-                                    currentProvider in LyricsProvider.userConfigurable &&
-                                        currentProvider !in Settings.shared.enabledLyricsProviders
-                                LyricsState.fetchLyrics(track, skipCache = isCurrentProviderDisabled)
-                            }
-                        }
-                    }
+                    KeepPanelLyricsLoaded()
                     DesktopLyricsContent(textColor = textBackgroundColor, isVisible = isVisible)
                     if (showLyricsMenu) {
                         Box(
@@ -349,6 +332,29 @@ internal fun DesktopLyricsContent(
                         drawerContent()
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Fetches lyrics for each new track while a lyrics panel is open. */
+@Composable
+internal fun KeepPanelLyricsLoaded() {
+    val currentSongId = PlayerState.currentTrack?.id
+    LaunchedEffect(
+        currentSongId,
+        Settings.shared.lyricsFetchProviders,
+    ) {
+        if (currentSongId != null) {
+            PlayerState.currentTrack?.let { track ->
+                val currentProvider =
+                    LyricsState.currentLyricsProvider?.let {
+                        LyricsProvider.parseTokenFromSettings(it)
+                    }
+                val isCurrentProviderDisabled =
+                    currentProvider in LyricsProvider.userConfigurable &&
+                        currentProvider !in Settings.shared.enabledLyricsProviders
+                LyricsState.fetchLyrics(track, skipCache = isCurrentProviderDisabled)
             }
         }
     }
