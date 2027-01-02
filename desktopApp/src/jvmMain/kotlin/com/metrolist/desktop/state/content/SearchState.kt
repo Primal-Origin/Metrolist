@@ -181,6 +181,8 @@ object SearchState {
 
     fun retryLoadMoreFilteredResults() = controller.retryLoadMoreFilteredResults()
 
+    fun addToHistory(query: String) = controller.addSearchHistory(query)
+
     fun reset() = controller.resetSearch()
 
     fun close() = controller.close()

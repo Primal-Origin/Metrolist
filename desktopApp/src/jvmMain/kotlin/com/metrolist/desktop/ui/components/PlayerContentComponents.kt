@@ -346,6 +346,7 @@ fun PlayerTrackHeader(
                 color = metadataColor.copy(alpha = if (fullscreenTextColor != null) 1f else 0.8f),
                 modifier = if (hugText) Modifier else Modifier.fillMaxWidth(),
                 centered = centred,
+                scrollOnHover = true,
             )
         }
 
@@ -414,6 +415,7 @@ private fun PlayerDisplayHeader(
                 style = artistStyle.copy(fontSize = artistStyle.fontSize * artistScale, lineHeight = artistStyle.lineHeight * artistScale),
                 color = textColor.copy(alpha = 0.8f),
                 modifier = Modifier.weight(1f).playerControlAlpha(),
+                scrollOnHover = true,
             )
             Spacer(Modifier.width(16.dp))
             if (actions != null) {

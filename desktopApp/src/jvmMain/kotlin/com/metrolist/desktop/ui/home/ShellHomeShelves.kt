@@ -28,8 +28,8 @@ import com.metrolist.shared.ui.screens.HomeShelfStyle
 import com.metrolist.shared.ui.screens.headerNavigationAction
 
 /**
- * Home in Spotify's shape: tiles for the speed dial, one full-width row of cards per section and short columns
- * for song lists. Moods and long song lists keep the default layout.
+ * Home in Spotify's shape: tiles for the speed dial and one row of cards per section, song sections included.
+ * Moods and long song lists keep the default layout.
  */
 @Composable
 internal fun rememberShellHomeShelves(
@@ -47,7 +47,7 @@ internal fun rememberShellHomeShelves(
         HomeShelfOverride(
             handles = ::isShellShelf,
             content = { shelf ->
-                BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 20.dp)) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 28.dp)) {
                     // Read here: the column below hides the outer scope's size.
                     val width = maxWidth
                     val edge = if (width >= 840.dp) 24.dp else 16.dp
@@ -75,16 +75,7 @@ internal fun rememberShellHomeShelves(
                                 edge = edge,
                                 onOpen = openAction(shelf, { click(it) }, { openSection(it) }),
                             )
-                            // The same rule the default layout uses to pick rows over cards.
-                            val asColumns =
-                                shelf.style == HomeShelfStyle.SONG_GRID &&
-                                    ((shelf.rows ?: 2) != 2 || shelf.compactRows) &&
-                                    !shelf.items.isVideoShelf()
-                            if (asColumns) {
-                                SongColumns(shelf, width, edge, { click(it) }, { menu(it) })
-                            } else {
-                                CardRow(shelf, width, edge, { click(it) }, { menu(it) })
-                            }
+                            CardRow(shelf, width, edge, { click(it) }, { menu(it) })
                         }
                     }
                 }

@@ -101,11 +101,13 @@ import com.metrolist.shared.constants.DesktopQueuePaneWidthKey
 import com.metrolist.shared.constants.DesktopRenderBackendKey
 import com.metrolist.shared.constants.DesktopShellHomeKey
 import com.metrolist.shared.constants.DesktopShellLibraryKey
+import com.metrolist.shared.constants.DesktopShellMenusKey
 import com.metrolist.shared.constants.DesktopShellPlayerBarKey
 import com.metrolist.shared.constants.DesktopShellTopBarKey
 import com.metrolist.shared.constants.DesktopSidebarFoldedKey
 import com.metrolist.shared.constants.DesktopSidebarKey
 import com.metrolist.shared.constants.DesktopSidebarNavFoldedKey
+import com.metrolist.shared.constants.DesktopSongColorsKey
 import com.metrolist.shared.constants.DesktopStoppedDownloadIdsJsonKey
 import com.metrolist.shared.constants.DesktopTouchpadScrollKey
 import com.metrolist.shared.constants.DesktopTouchpadScrollSpeedKey
@@ -496,6 +498,8 @@ class Settings(
     var desktopShellPlayerBar by preference(DesktopShellPlayerBarKey, true)
     var desktopShellHome by preference(DesktopShellHomeKey, true)
     var desktopShellLibrary by preference(DesktopShellLibraryKey, true)
+    var desktopShellMenus by preference(DesktopShellMenusKey, true)
+    var desktopSongColors by preference(DesktopSongColorsKey, true)
     var desktopPlayingFrom by preference(DesktopPlayingFromKey, "")
     var desktopPlayerBottomBar by preference(DesktopPlayerBottomBarKey, true)
     var desktopPlayerPanelLeft by preference(DesktopPlayerPanelLeftKey, false)

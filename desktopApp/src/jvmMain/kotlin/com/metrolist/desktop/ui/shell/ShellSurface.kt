@@ -8,18 +8,10 @@ package com.metrolist.desktop.ui.shell
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.metrolist.shared.settings.Settings
-
-/** Where the page panel sits, so the title bar can centre the search field over it. */
-internal object ShellPage {
-    var centreX by mutableStateOf<Float?>(null)
-}
 
 /** The window around the panels. Dark themes paint it darker than the panels, so they read as cards on it. */
 @Composable

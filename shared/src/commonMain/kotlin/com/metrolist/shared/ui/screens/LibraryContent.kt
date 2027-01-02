@@ -229,13 +229,36 @@ data class LibraryAutoPlaylist(
     val badge: String? = null,
 )
 
-/** Draws the library's entries in place of the default cards and rows. */
+/** What a [LibraryLook] needs to draw its own filter, sort and search controls. */
+class LibraryHeaderState(
+    val text: LibraryContentText,
+    val filters: List<LibraryFilter>,
+    val selectedFilter: LibraryFilter?,
+    val sortType: LibrarySortType,
+    val sortOptions: List<LibrarySortType>,
+    val sortDirection: SortDirection,
+    val isGridView: Boolean,
+    val searchQuery: String,
+    val onSearchQueryChange: ((String) -> Unit)?,
+    val onFilterChange: (LibraryFilter?) -> Unit,
+    val onSortChange: (LibrarySortType) -> Unit,
+    val onSortDirectionChange: (SortDirection) -> Unit,
+    val onGridViewChange: (Boolean) -> Unit,
+)
+
+/** Draws the library's entries and header in place of the default cards and rows. */
 interface LibraryLook {
     /** Space between grid cells, whose cards pad themselves. */
     val gridGap: Dp
 
     /** The part of the grid's side padding that a card takes up itself. */
     val cardInset: Dp
+
+    @Composable
+    fun Header(
+        header: LibraryHeaderState,
+        modifier: Modifier,
+    )
 
     @Composable
     fun AutoPlaylist(
@@ -643,6 +666,34 @@ fun LibraryContent(
                         verticalArrangement = Arrangement.spacedBy(layout.verticalGap),
                     ) {
                         item(key = "library_header", contentType = "header", span = { GridItemSpan(maxLineSpan) }) {
+                            if (look != null) {
+                                look.Header(
+                                    LibraryHeaderState(
+                                        text = text,
+                                        filters = libraryFilterOptions(effectiveFilter),
+                                        selectedFilter = effectiveFilter,
+                                        sortType = effectiveSortType,
+                                        sortOptions = LibrarySortType.entries.filter { it.isAvailableFor(effectiveFilter) },
+                                        sortDirection = sortDirection,
+                                        isGridView = isGridView,
+                                        searchQuery = searchQuery,
+                                        onSearchQueryChange = onSearchQueryChange,
+                                        onFilterChange = onFilterChange,
+                                        onSortChange = { option ->
+                                            Settings.shared.setLibrarySorting(
+                                                sortingFilter,
+                                                LibrarySorting(LibraryContentSort.valueOf(option.name), option.defaultDirection),
+                                            )
+                                        },
+                                        onSortDirectionChange = {
+                                            Settings.shared.setLibrarySorting(sortingFilter, sorting.copy(direction = it))
+                                        },
+                                        onGridViewChange = onGridViewChange,
+                                    ),
+                                    Modifier.padding(horizontal = cardInset),
+                                )
+                                return@item
+                            }
                             LibraryHeader(
                                 modifier = Modifier.padding(horizontal = cardInset),
                                 text = text,
@@ -865,6 +916,24 @@ private fun Modifier.libraryGridPinch(
         }
     }
 
+/** Albums, artists and podcasts narrow the chips to themselves, and songs sit last. */
+private fun libraryFilterOptions(selectedFilter: LibraryFilter?): List<LibraryFilter> =
+    when {
+        selectedFilter == LibraryFilter.ALBUMS || selectedFilter == LibraryFilter.ARTISTS -> {
+            listOfNotNull(selectedFilter)
+        }
+
+        selectedFilter == LibraryFilter.PODCASTS && !Settings.shared.hidePodcasts -> {
+            listOf(LibraryFilter.PODCASTS)
+        }
+
+        else -> {
+            LibraryFilter.entries
+                .filterNot { it == LibraryFilter.TRACKS || (it == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts) } +
+                LibraryFilter.TRACKS
+        }
+    }
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LibraryHeader(
@@ -882,22 +951,7 @@ private fun LibraryHeader(
     var gridSizeMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
     val sortingFilter = selectedFilter?.let { LibraryFilterType.valueOf(it.name) } ?: LibraryFilterType.ALL
     val sorting = Settings.shared.librarySorting(sortingFilter)
-    val filterOptions =
-        when {
-            selectedFilter == LibraryFilter.ALBUMS || selectedFilter == LibraryFilter.ARTISTS -> {
-                listOf(selectedFilter)
-            }
-
-            selectedFilter == LibraryFilter.PODCASTS && !Settings.shared.hidePodcasts -> {
-                listOf(LibraryFilter.PODCASTS)
-            }
-
-            else -> {
-                LibraryFilter.entries
-                    .filterNot { it == LibraryFilter.TRACKS || (it == LibraryFilter.PODCASTS && Settings.shared.hidePodcasts) } +
-                    LibraryFilter.TRACKS
-            }
-        }
+    val filterOptions = libraryFilterOptions(selectedFilter)
     val visibleFilter = selectedFilter.takeIf { it in filterOptions }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChipShelf(

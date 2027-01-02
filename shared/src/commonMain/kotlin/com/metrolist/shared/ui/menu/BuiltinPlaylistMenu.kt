@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpOffset
 import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.more_options
@@ -63,9 +64,15 @@ fun BuiltinPlaylistMenuButton(
         ) {
             Icon(MetrolistIcons.Default.MoreVert, stringResource(Res.string.more_options))
         }
-        DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+        if (LocalCompactContextMenu.current) {
+            CursorDropdownMenu(expanded, DpOffset.Zero, { expanded = false }) {
                 SpeedDialPinMenuItem(playlist, database) { expanded = false }
+            }
+        } else {
+            DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                    SpeedDialPinMenuItem(playlist, database) { expanded = false }
+                }
             }
         }
     }

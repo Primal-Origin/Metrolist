@@ -22,8 +22,12 @@ import com.metrolist.shared.generated.resources.desktop_home_setting
 import com.metrolist.shared.generated.resources.desktop_home_setting_description
 import com.metrolist.shared.generated.resources.desktop_library_setting
 import com.metrolist.shared.generated.resources.desktop_library_setting_description
+import com.metrolist.shared.generated.resources.desktop_menus_setting
+import com.metrolist.shared.generated.resources.desktop_menus_setting_description
 import com.metrolist.shared.generated.resources.desktop_sidebar_setting
 import com.metrolist.shared.generated.resources.desktop_sidebar_setting_description
+import com.metrolist.shared.generated.resources.desktop_song_colors_setting
+import com.metrolist.shared.generated.resources.desktop_song_colors_setting_description
 import com.metrolist.shared.generated.resources.desktop_top_bar_setting
 import com.metrolist.shared.generated.resources.desktop_top_bar_setting_description
 import com.metrolist.shared.settings.AndroidRefreshRateMode
@@ -369,6 +373,18 @@ internal fun SettingsUiRegistryBuilder.registerAppearanceSettings(host: SharedSe
                     description = stringResource(Res.string.desktop_library_setting_description),
                     checked = settings.desktopShellLibrary,
                 ) { settings.desktopShellLibrary = it }
+                switch(
+                    id = "desktopShellMenus",
+                    title = stringResource(Res.string.desktop_menus_setting),
+                    description = stringResource(Res.string.desktop_menus_setting_description),
+                    checked = settings.desktopShellMenus,
+                ) { settings.desktopShellMenus = it }
+                switch(
+                    id = "desktopSongColors",
+                    title = stringResource(Res.string.desktop_song_colors_setting),
+                    description = stringResource(Res.string.desktop_song_colors_setting_description),
+                    checked = settings.desktopSongColors,
+                ) { settings.desktopSongColors = it }
                 switch(
                     id = "desktopLiveSearch",
                     title = stringResource(Res.string.desktop_live_search_setting),

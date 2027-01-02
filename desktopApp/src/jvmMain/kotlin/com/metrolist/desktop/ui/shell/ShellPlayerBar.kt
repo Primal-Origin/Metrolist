@@ -6,6 +6,7 @@
 package com.metrolist.desktop.ui.shell
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,7 +90,14 @@ internal fun ShellPlayerBar() {
                 .toDp()
         }
 
-    Column(Modifier.fillMaxWidth().cursorContextMenu(menu).background(shellFrameColor())) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .cursorContextMenu(menu)
+            .background(shellFrameColor())
+            // Anywhere on the bar that is not a control opens the expanded player.
+            .clickable(interactionSource = null, indication = null, onClick = PlayerState::enterExpanded),
+    ) {
         if (barWidth < BarCompactWidth) {
             CompactBar(contentColor, barWidth, menu, dialogs)
         } else {

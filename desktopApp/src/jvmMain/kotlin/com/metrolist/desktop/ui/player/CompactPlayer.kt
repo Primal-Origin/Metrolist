@@ -1,5 +1,6 @@
 package com.metrolist.desktop.ui.player
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +45,11 @@ internal fun CompactPlayer(
             if (tab == SidePanelTab.HIDDEN) {
                 CoverArea(
                     contentColor,
-                    Modifier.fillMaxSize().cursorContextMenu(menu).padding(start = 32.dp, end = 32.dp, top = 56.dp, bottom = 16.dp),
+                    Modifier
+                        .fillMaxSize()
+                        .cursorContextMenu(menu)
+                        .clickable(interactionSource = null, indication = null, onClick = PlayerState::exitExpanded)
+                        .padding(start = 32.dp, end = 32.dp, top = 56.dp, bottom = 16.dp),
                 )
             } else {
                 SidePanel(tab, contentColor, Modifier.fillMaxSize(), centred = true)

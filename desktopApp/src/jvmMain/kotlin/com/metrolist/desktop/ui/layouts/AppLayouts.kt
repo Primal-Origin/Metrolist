@@ -57,7 +57,6 @@ import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -71,8 +70,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -100,7 +97,6 @@ import com.metrolist.desktop.ui.components.VideoMiniViewer
 import com.metrolist.desktop.ui.components.deviceConnectSideSheetWidth
 import com.metrolist.desktop.ui.components.transitionEditorSideSheetWidth
 import com.metrolist.desktop.ui.player.ExpandedPlayerPanels
-import com.metrolist.desktop.ui.shell.ShellPage
 import com.metrolist.desktop.ui.shell.ShellPlayerBar
 import com.metrolist.desktop.ui.shell.ShellSidePanel
 import com.metrolist.desktop.ui.shell.SidebarScaffold
@@ -727,11 +723,10 @@ private fun StandardContentSurface(
 ) {
     val redesigned = Settings.shared.desktopSidebar
     val scheme = if (redesigned) colorScheme.shellPanels() else colorScheme
-    DisposableEffect(Unit) { onDispose { ShellPage.centreX = null } }
     MaterialTheme(colorScheme = scheme) {
         CompositionLocalProvider(LocalCentredChipShelves provides Settings.shared.desktopShellTopBar) {
             Surface(
-                modifier = modifier.onGloballyPositioned { ShellPage.centreX = it.boundsInWindow().center.x },
+                modifier = modifier,
                 shape = RoundedCornerShape(if (redesigned) 8.dp else 16.dp),
                 color = scheme.surface,
             ) {

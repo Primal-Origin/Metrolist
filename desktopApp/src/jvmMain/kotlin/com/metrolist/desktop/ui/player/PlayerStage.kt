@@ -1,6 +1,7 @@
 package com.metrolist.desktop.ui.player
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -50,7 +52,12 @@ internal fun PlayerStage(
     modifier: Modifier = Modifier,
 ) {
     // Equal padding on both sides keeps the cover centred over whatever is below it.
-    val stageModifier = modifier.cursorContextMenu(menu).padding(horizontal = 72.dp, vertical = 24.dp)
+    // A click on the empty space around the cover closes the player.
+    val stageModifier =
+        modifier
+            .cursorContextMenu(menu)
+            .clickable(interactionSource = null, indication = null, onClick = PlayerState::exitExpanded)
+            .padding(horizontal = 72.dp, vertical = 24.dp)
     if (controlsInBar) {
         CoverArea(contentColor, stageModifier)
         return
@@ -106,7 +113,7 @@ private fun CoverWithLyric(
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         FullscreenArtwork(
             currentTrack = PlayerState.currentTrack,
-            modifier = coverModifier(),
+            modifier = coverModifier().keepClicks(),
             shape = RoundedCornerShape(8.dp),
             visible = true,
             overlay = { if (!below) LyricOnCover() },
@@ -128,6 +135,9 @@ private fun BoxScope.LyricOnCover() {
     )
 }
 
+/** Keeps a click on the cover or the controls from reaching the space behind them, which closes the player. */
+internal fun Modifier.keepClicks(): Modifier = pointerInput(Unit) { detectTapGestures {} }
+
 private fun openLyrics() {
     if (!UiState.showLyricsDrawer) LyricsState.toggleLyricsDrawer()
 }
@@ -139,7 +149,7 @@ private fun StageControls(
     menu: CursorContextMenuState,
     dialogs: PlayerDialogState,
 ) {
-    Column(Modifier.width(width)) {
+    Column(Modifier.width(width).keepClicks()) {
         TrackHeader(
             contentColor = contentColor,
             menu = menu,

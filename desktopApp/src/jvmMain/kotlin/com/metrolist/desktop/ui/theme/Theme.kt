@@ -5,12 +5,15 @@
 
 package com.metrolist.desktop.ui.theme
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -21,6 +24,7 @@ import com.metrolist.desktop.utils.DesktopFontManager
 import com.metrolist.desktop.utils.MatugenColors
 import com.metrolist.shared.settings.FontOption
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.menu.LocalCompactContextMenu
 import com.metrolist.shared.ui.theme.MetrolistTypography
 import com.metrolist.shared.ui.theme.currentAppLocaleList
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +82,8 @@ fun AppTypography(): Typography {
     }
 }
 
+private const val SONG_COLOR_FADE_MILLIS = 500
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MetrolistTheme(
@@ -96,12 +102,16 @@ fun MetrolistTheme(
         colorScheme = matugen?.let { if (isDark) it.dark else it.light },
         playerDarkColorScheme = matugen?.dark,
     ) {
+        val songSeed = UiState.artworkSeedColor.takeIf { isDark && Settings.shared.desktopSongColors }
+        val tint by animateColorAsState(songSeed ?: Color.Black, tween(SONG_COLOR_FADE_MILLIS), label = "songColor")
+        val scheme = MaterialTheme.colorScheme
         MaterialExpressiveTheme(
-            colorScheme = MaterialTheme.colorScheme,
+            colorScheme = if (songSeed != null) remember(scheme, tint) { scheme.tintedBySong(tint) } else scheme,
             shapes = MaterialTheme.shapes,
             typography = AppTypography(),
             motionScheme = MotionScheme.expressive(),
-            content = content,
-        )
+        ) {
+            CompositionLocalProvider(LocalCompactContextMenu provides Settings.shared.desktopShellMenus, content = content)
+        }
     }
 }

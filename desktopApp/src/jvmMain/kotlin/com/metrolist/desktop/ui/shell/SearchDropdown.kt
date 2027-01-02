@@ -76,7 +76,6 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
 
 private val LIVE_SEARCH_DELAY = 350.milliseconds
-private const val MAX_PAST_QUERIES = 2
 private const val MAX_QUERY_ROWS = 4
 private const val MAX_RESULT_ROWS = 7
 private const val MAX_LIKED_ROWS = 5
@@ -100,7 +99,7 @@ internal sealed interface SearchRow {
 }
 
 /**
- * Past searches while the field is empty. While typing, matching past searches, suggestions and the top results,
+ * Past searches while the field is empty. While typing, suggestions and the top results instead,
  * which [SearchState] does not hold because a search there records history and takes over the search page.
  */
 @Composable
@@ -130,16 +129,11 @@ internal fun rememberSearchRows(
     if (text.isEmpty()) return history.map { SearchRow.Query(it, past = true) }
     if (!live || query.isEmpty()) return emptyList()
 
-    val past =
-        history
-            .filter { it.contains(query, ignoreCase = true) && !it.equals(query, ignoreCase = true) }
-            .take(MAX_PAST_QUERIES)
     val suggested =
         SearchState.searchSuggestions
             ?.queriesOtherThan(query)
             .orEmpty()
-            .filterNot { suggestion -> past.any { it.equals(suggestion, ignoreCase = true) } }
-            .take(MAX_QUERY_ROWS - past.size)
+            .take(MAX_QUERY_ROWS)
     // Results for a shorter or longer form of the text stay up while the next ones load.
     val (foundFor, items) = found
     val related =
@@ -151,7 +145,6 @@ internal fun rememberSearchRows(
     val online = results.filterNot { it.id in owned }.popularSongsFirst(query)
 
     return library.map { SearchRow.Result(it, fromLibrary = true) } +
-        past.map { SearchRow.Query(it, past = true) } +
         suggested.map { SearchRow.Query(it, past = false) } +
         online.take((MAX_RESULT_ROWS - library.size).coerceAtLeast(MIN_ONLINE_ROWS)).map { SearchRow.Result(it) } +
         SearchRow.SeeAll(query)

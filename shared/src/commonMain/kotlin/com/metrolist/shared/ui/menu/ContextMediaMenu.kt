@@ -370,13 +370,68 @@ fun CursorDropdownMenu(
 val LocalCompactContextMenu = staticCompositionLocalOf { false }
 
 @Composable
-private fun CompactMenu(groups: List<List<PlayerMenuAction>>) {
-    Column(Modifier.width(248.dp).padding(horizontal = 6.dp)) {
+private fun CompactMenu(
+    groups: List<List<PlayerMenuAction>>,
+    title: String,
+    subtitle: String?,
+    thumbnail: String?,
+    fallbackIcon: ImageVector?,
+) {
+    Column(Modifier.width(264.dp).padding(horizontal = 6.dp)) {
+        CompactMenuHeader(title, subtitle, thumbnail, fallbackIcon)
         groups.filter { it.isNotEmpty() }.forEachIndexed { index, actions ->
             if (index > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
             actions.forEach { action -> CompactMenuRow(action) }
         }
     }
+}
+
+/** Says what the menu acts on, which matters when it opens away from the row it belongs to. */
+@Composable
+private fun CompactMenuHeader(
+    title: String,
+    subtitle: String?,
+    thumbnail: String?,
+    fallbackIcon: ImageVector?,
+) {
+    val shape = RoundedCornerShape(6.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (thumbnail.isAutoPlaylistIcon()) {
+                AutoPlaylistThumbnail(thumbnail, Modifier.fillMaxSize())
+            } else if (thumbnail != null) {
+                AsyncImage(url = thumbnail, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else if (fallbackIcon != null) {
+                Icon(fallbackIcon, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            subtitle?.takeIf(String::isNotBlank)?.let {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+    HorizontalDivider(Modifier.padding(bottom = 4.dp))
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -447,7 +502,7 @@ fun MediaContextMenu(
         tonalElevation = tonalElevation,
     ) {
         if (LocalCompactContextMenu.current) {
-            CompactMenu(listOf(primaryActions) + actionGroups)
+            CompactMenu(listOf(primaryActions) + actionGroups, title, subtitle, thumbnail, fallbackIcon)
             return@CursorDropdownMenu
         }
         Column(
@@ -519,7 +574,13 @@ fun MediaContextMenu(
         if (LocalCompactContextMenu.current) {
             // Header toggles already change their icon and label, so they need no check mark.
             val header = menu.headerActions.map { it.copy(selected = null) }
-            CompactMenu(listOf(header + menu.primaryActions) + menu.actionGroups)
+            CompactMenu(
+                listOf(header + menu.primaryActions) + menu.actionGroups,
+                menu.title,
+                menu.subtitle,
+                menu.thumbnail,
+                menu.fallbackIcon,
+            )
             return@CursorDropdownMenu
         }
         val topActions = menu.headerActions + menu.primaryActions
@@ -706,6 +767,13 @@ fun ExpressiveMenuActionGroup(
     groupIndex: Int,
     groupCount: Int,
 ) {
+    if (LocalCompactContextMenu.current) {
+        Column(Modifier.fillMaxWidth()) {
+            if (groupIndex > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            actions.forEach { action -> CompactMenuRow(action) }
+        }
+        return
+    }
     DropdownMenuGroup(
         shapes = MenuDefaults.groupShape(if (isDesktop) 0 else groupIndex, if (isDesktop) 1 else groupCount),
         modifier = Modifier.fillMaxWidth(),

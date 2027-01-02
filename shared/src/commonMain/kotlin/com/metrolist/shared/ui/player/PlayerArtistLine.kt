@@ -4,6 +4,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.MarqueeDefaults
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -111,6 +114,8 @@ private val HorizontalOverflowClip =
         ): Outline = Outline.Rectangle(Rect(0f, -size.height, size.width, size.height * 2f))
     }
 
+private const val HOVER_DELAY_MILLIS = 150L
+
 @Composable
 fun PlayerArtistLine(
     artists: List<ArtistTiny>?,
@@ -123,6 +128,8 @@ fun PlayerArtistLine(
     initialDelayMillis: Int = 3000,
     fallbackText: String = stringResource(Res.string.unknown_artist),
     isExplicit: Boolean = false,
+    // Pointing at a name too long for its line scrolls it once, if it is not already moving.
+    scrollOnHover: Boolean = false,
 ) {
     Row(
         modifier = modifier,
@@ -149,6 +156,7 @@ fun PlayerArtistLine(
             iterations = iterations,
             initialDelayMillis = initialDelayMillis,
             fallbackText = fallbackText,
+            scrollOnHover = scrollOnHover,
             modifier = Modifier.weight(1f, fill = false),
         )
     }
@@ -163,6 +171,7 @@ private fun ArtistMarquee(
     iterations: Int,
     initialDelayMillis: Int,
     fallbackText: String,
+    scrollOnHover: Boolean,
     modifier: Modifier,
 ) {
     var contentWidth by remember { mutableIntStateOf(0) }
@@ -175,7 +184,15 @@ private fun ArtistMarquee(
     val visible by LocalVisualWorkActive.current.collectAsState()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val pixelsPerSecond = with(LocalDensity.current) { 30.dp.toPx() }
+    val hoverSource = remember { MutableInteractionSource() }
+    val hovered by hoverSource.collectIsHoveredAsState()
+    // Counts the passes asked for by pointing. A new track starts again from none.
+    var hoverPasses by remember(artists) { mutableIntStateOf(0) }
+    LaunchedEffect(hovered) {
+        if (scrollOnHover && hovered && !offset.isRunning && offset.value == 0f) hoverPasses++
+    }
     LaunchedEffect(
+        hoverPasses,
         contentWidth,
         containerWidth,
         iterations,
@@ -197,11 +214,14 @@ private fun ArtistMarquee(
             }
             offset.snapTo(0f)
             val cycle = artistMarqueeCycle(contentWidth, containerWidth, pixelsPerSecond)
-            if (iterations <= 0 || cycle == null) return@repeatOnLifecycle
+            val asked = hoverPasses > 0
+            val passes = if (asked) iterations.coerceAtLeast(1) else iterations
+            if (passes <= 0 || cycle == null) return@repeatOnLifecycle
             withContext(ArtistMarqueeDurationScale) {
                 try {
-                    repeat(iterations) { index ->
-                        delay(if (index == 0) initialDelayMillis.toLong() else MarqueeDefaults.RepeatDelayMillis.toLong())
+                    repeat(passes) { index ->
+                        val firstDelay = if (asked) HOVER_DELAY_MILLIS else initialDelayMillis.toLong()
+                        delay(if (index == 0) firstDelay else MarqueeDefaults.RepeatDelayMillis.toLong())
                         offset.animateMarquee(cycle.distance, cycle.durationMillis)
                         offset.snapTo(0f)
                     }
@@ -224,7 +244,7 @@ private fun ArtistMarquee(
         }
     CompositionLocalProvider(LocalViewConfiguration provides linkConfiguration) {
         Layout(
-            modifier = modifier.clip(HorizontalOverflowClip),
+            modifier = modifier.hoverable(hoverSource, enabled = scrollOnHover).clip(HorizontalOverflowClip),
             content = {
                 repeat(2) { copy ->
                     Row(

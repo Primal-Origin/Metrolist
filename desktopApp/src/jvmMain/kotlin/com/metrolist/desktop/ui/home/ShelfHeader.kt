@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.playback.PlayerState
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.artist_play_all
-import com.metrolist.shared.generated.resources.show_more
+import com.metrolist.shared.generated.resources.see_all
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.ui.components.images.AsyncImage
@@ -64,7 +64,7 @@ internal fun ShelfHeader(
             }
             Text(
                 shelf.headerTitle ?: shelf.title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -84,7 +84,7 @@ internal fun ShelfHeader(
                 HeaderAction(stringResource(Res.string.shuffle)) { PlayerState.shuffleQueue(songs) }
             }
         }
-        if (onOpen != null) HeaderAction(stringResource(Res.string.show_more), onOpen)
+        if (onOpen != null) HeaderAction(stringResource(Res.string.see_all), onOpen)
     }
 }
 

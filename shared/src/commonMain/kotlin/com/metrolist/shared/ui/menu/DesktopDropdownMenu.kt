@@ -1,5 +1,6 @@
 package com.metrolist.shared.ui.menu
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
@@ -64,9 +65,11 @@ internal fun DesktopDropdownMenu(
         onDismissRequest = onDismissRequest,
         popupPositionProvider = position,
     ) {
+        val compact = LocalCompactContextMenu.current
         Surface(
-            shape = if (LocalCompactContextMenu.current) RoundedCornerShape(10.dp) else ComponentShapes.MenuExteriorShape,
-            color = MenuDefaults.containerColor,
+            shape = if (compact) RoundedCornerShape(8.dp) else ComponentShapes.MenuExteriorShape,
+            color = if (compact) MaterialTheme.colorScheme.surfaceContainerHigh else MenuDefaults.containerColor,
+            border = if (compact) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
             tonalElevation = tonalElevation,
             shadowElevation = MenuDefaults.ShadowElevation,
         ) {

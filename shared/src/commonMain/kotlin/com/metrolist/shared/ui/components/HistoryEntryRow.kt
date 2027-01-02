@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.delete
@@ -44,6 +45,9 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.DropdownMenuPopup
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.menu.CursorDropdownMenu
+import com.metrolist.shared.ui.menu.ExpressiveMenuActionGroup
+import com.metrolist.shared.ui.menu.LocalCompactContextMenu
 import com.metrolist.shared.ui.menu.groupedMenuItemShapes
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.navigationPopupSource
@@ -182,62 +186,89 @@ fun HistoryEntryRow(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    DropdownMenuPopup(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
-                        val menuItemCount = listOfNotNull(onEdit, onSongMenu).size + 1
-                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                            if (onEdit != null) {
-                                DropdownMenuItem(
-                                    text = { Text(editText) },
-                                    shape = groupedMenuItemShapes(0, menuItemCount).shape,
-                                    onClick = {
+                    if (LocalCompactContextMenu.current) {
+                        val actions =
+                            listOfNotNull(
+                                onEdit?.let { edit ->
+                                    PlayerMenuAction(MetrolistIcons.Outlined.Edit, editText) {
                                         menuExpanded = false
-                                        onEdit()
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            MetrolistIcons.Outlined.Edit,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    },
-                                )
-                            }
-                            if (onSongMenu != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.more_options)) },
-                                    shape = groupedMenuItemShapes(if (onEdit == null) 0 else 1, menuItemCount).shape,
-                                    onClick = {
+                                        edit()
+                                    }
+                                },
+                                onSongMenu?.let { open ->
+                                    PlayerMenuAction(MetrolistIcons.Outlined.MoreVert, stringResource(Res.string.more_options)) {
                                         menuExpanded = false
-                                        onSongMenu()
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            MetrolistIcons.Outlined.MoreVert,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(deleteText) },
-                                shape = groupedMenuItemShapes(menuItemCount - 1, menuItemCount).shape,
-                                onClick = {
+                                        open()
+                                    }
+                                },
+                                PlayerMenuAction(MetrolistIcons.Outlined.Delete, deleteText) {
                                     menuExpanded = false
                                     onDelete()
                                 },
-                                leadingIcon = {
-                                    Icon(
-                                        MetrolistIcons.Outlined.Delete,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.error,
-                                    )
-                                },
                             )
+                        CursorDropdownMenu(menuExpanded, DpOffset.Zero, { menuExpanded = false }) {
+                            Column(Modifier.width(248.dp).padding(horizontal = 6.dp)) {
+                                ExpressiveMenuActionGroup(actions, 0, 1)
+                            }
+                        }
+                    } else {
+                        DropdownMenuPopup(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                        ) {
+                            val menuItemCount = listOfNotNull(onEdit, onSongMenu).size + 1
+                            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                                if (onEdit != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(editText) },
+                                        shape = groupedMenuItemShapes(0, menuItemCount).shape,
+                                        onClick = {
+                                            menuExpanded = false
+                                            onEdit()
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                MetrolistIcons.Outlined.Edit,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        },
+                                    )
+                                }
+                                if (onSongMenu != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.more_options)) },
+                                        shape = groupedMenuItemShapes(if (onEdit == null) 0 else 1, menuItemCount).shape,
+                                        onClick = {
+                                            menuExpanded = false
+                                            onSongMenu()
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                MetrolistIcons.Outlined.MoreVert,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(deleteText) },
+                                    shape = groupedMenuItemShapes(menuItemCount - 1, menuItemCount).shape,
+                                    onClick = {
+                                        menuExpanded = false
+                                        onDelete()
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            MetrolistIcons.Outlined.Delete,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 }

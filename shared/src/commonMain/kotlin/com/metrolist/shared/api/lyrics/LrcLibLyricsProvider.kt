@@ -15,6 +15,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 @Serializable
 data class LrcLibResponse(
@@ -45,17 +46,74 @@ class LrcLibLyricsProvider(
     ): String? {
         val knownDuration = duration?.takeIf { it > 0 }
         val trimmedAlbum = album?.trim()?.takeIf { it.isNotEmpty() }
-        searchCandidates(title, artist, knownDuration, trimmedAlbum, singleAttempt)
-            .firstNotNullOfOrNull { candidateToMlx(it, title, artist) }
-            ?.let { return it }
+        val candidates = searchCandidates(title, artist, knownDuration, trimmedAlbum, singleAttempt)
+        syncedMlx(candidates, title, artist)?.let { return it }
+        // A plain match must not hide a synced one further down or under the simpler title.
+        var plain = candidates.firstNotNullOfOrNull { candidateToMlx(it, title, artist) }
 
-        if (singleAttempt) return null
+        if (singleAttempt) return plain
 
         val fallbackTitle = stripFeatAndDecorators(title)
-        if (trimmedAlbum == null && fallbackTitle == title) return null
-        return searchCandidates(fallbackTitle, artist, knownDuration, album = null, singleAttempt = false)
-            .firstNotNullOfOrNull { candidateToMlx(it, title, artist) }
+        if (trimmedAlbum != null || fallbackTitle != title) {
+            val fallback = searchCandidates(fallbackTitle, artist, knownDuration, album = null, singleAttempt = false)
+            syncedMlx(fallback, title, artist)?.let { return it }
+            plain = plain ?: fallback.firstNotNullOfOrNull { candidateToMlx(it, title, artist) }
+        }
+        return retimedFromOriginal(title, artist, knownDuration) ?: plain
     }
+
+    private fun syncedMlx(
+        candidates: List<LrcLibResponse>,
+        title: String,
+        artist: String,
+    ): String? =
+        candidates
+            .asSequence()
+            .filter { it.hasWordSync || !it.syncedLyrics.isNullOrBlank() }
+            .firstNotNullOfOrNull { candidate ->
+                candidateToMlx(candidate.copy(plainLyrics = null), title, artist)
+            }
+
+    /**
+     * A slowed or sped up upload rarely has timed lyrics of its own. The original's lines fit once their times are
+     * stretched by the difference in length.
+     */
+    private suspend fun retimedFromOriginal(
+        title: String,
+        artist: String,
+        knownDuration: Long?,
+    ): String? {
+        if (knownDuration == null || !TEMPO_TAG_REGEX.containsMatchIn(title)) return null
+        val original = title.replace(TEMPO_TAG_REGEX, " ").trim().ifEmpty { return null }
+        val slowed = title.contains("slowed", ignoreCase = true)
+        val spedUp = SPED_UP_REGEX.containsMatchIn(title)
+        return searchCandidates(original, artist, knownDuration = null, album = null, singleAttempt = false)
+            .firstNotNullOfOrNull { candidate ->
+                val synced = candidate.syncedLyrics?.takeIf { it.isNotBlank() } ?: return@firstNotNullOfOrNull null
+                if (candidate.duration <= 0f) return@firstNotNullOfOrNull null
+                val stretch = knownDuration / (candidate.duration * 1000.0)
+                val plausible =
+                    stretch in MIN_STRETCH..MAX_STRETCH &&
+                        !(slowed && stretch < 0.98) &&
+                        !(spedUp && stretch > 1.02)
+                if (!plausible) return@firstNotNullOfOrNull null
+                lrcToMlx(stretchLrc(synced, stretch), title, artist, source = "LrcLib", sourceId = candidate.id.toString())
+            }
+    }
+
+    private fun stretchLrc(
+        lrc: String,
+        stretch: Double,
+    ): String =
+        LRC_TIME_REGEX.replace(lrc) { match ->
+            val (open, minutes, seconds, fraction, close) = match.destructured
+            val millis = minutes.toLong() * 60_000 + seconds.toLong() * 1_000 + fraction.padEnd(3, '0').take(3).toLong()
+            val scaled = (millis * stretch).roundToLong()
+            val mm = (scaled / 60_000).toString().padStart(2, '0')
+            val ss = (scaled / 1_000 % 60).toString().padStart(2, '0')
+            val ms = (scaled % 1_000).toString().padStart(3, '0')
+            "$open$mm:$ss.$ms$close"
+        }
 
     private fun candidateToMlx(
         candidate: LrcLibResponse,
@@ -177,6 +235,16 @@ class LrcLibLyricsProvider(
     private companion object {
         val ARTIST_DELIMITER_REGEX = Regex("""(?i)[,&/+]|\b(?:feat\.?|ft\.?|featuring|with|and|x)\b""")
         val BRACKETED_FEAT_REGEX = Regex("""[\(\[](?:feat\.?|ft\.?|featuring|with)\b[^\)\]]*[\)\]]""", RegexOption.IGNORE_CASE)
+        const val MIN_STRETCH = 0.65
+        const val MAX_STRETCH = 1.6
+        val TEMPO_TAG_REGEX =
+            Regex(
+                """[\(\[][^\)\]]*\b(?:slowed|sped[\s-]*up|speed[\s-]*up|nightcore|reverb(?:ed)?)\b[^\)\]]*[\)\]]""" +
+                    """|[-–|]\s*(?:super\s+)?(?:slowed|sped[\s-]*up|speed[\s-]*up|nightcore)\b.*$""",
+                RegexOption.IGNORE_CASE,
+            )
+        val SPED_UP_REGEX = Regex("""(?i)sped[\s-]*up|speed[\s-]*up|nightcore""")
+        val LRC_TIME_REGEX = Regex("""([\[<])(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?([\]>])""")
         val TRAILING_FEAT_REGEX = Regex("""\s+\b(?:feat\.?|ft\.?|featuring)\b.*$""", RegexOption.IGNORE_CASE)
     }
 }

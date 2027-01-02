@@ -149,7 +149,6 @@ import com.metrolist.desktop.ui.screens.openSearchItem
 import com.metrolist.desktop.ui.shell.SearchRow
 import com.metrolist.desktop.ui.shell.SearchRows
 import com.metrolist.desktop.ui.shell.ShellFieldHeight
-import com.metrolist.desktop.ui.shell.ShellPage
 import com.metrolist.desktop.ui.shell.ShellSearchRow
 import com.metrolist.desktop.ui.shell.rememberSearchRows
 import com.metrolist.desktop.ui.shell.shellFrameColor
@@ -249,7 +248,6 @@ fun DesktopWindowScope.CustomTitleBar(
 
     val titlebarContent: @Composable () -> Unit = {
         TitleBarLayout(
-            centreOn = { if (shellTopBar) ShellPage.centreX else null },
             background = shellFrameColor(),
             start = {
                 if (isMacOS) {
@@ -1001,6 +999,8 @@ fun M3ExpressiveSearchBar(
             }
 
             is SearchRow.Result -> {
+                // Picking a result is a search too, so the text is offered again next time.
+                searchText.trim().takeIf { it.isNotEmpty() }?.let(SearchState::addToHistory)
                 isSearchFocused = false
                 requestBackgroundFocus()
                 openSearchItem(row.item, emptyList())

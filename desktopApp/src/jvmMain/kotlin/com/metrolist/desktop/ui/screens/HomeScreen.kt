@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +28,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.metrolist.desktop.state.app.DesktopNavigation
 import com.metrolist.desktop.state.content.ArtistState
@@ -43,8 +47,11 @@ import com.metrolist.desktop.ui.components.PlaylistContextMenu
 import com.metrolist.desktop.ui.components.PodcastContextMenu
 import com.metrolist.desktop.ui.components.RetryableError
 import com.metrolist.desktop.ui.components.SongContextMenu
+import com.metrolist.desktop.ui.home.LibraryQuickGrid
 import com.metrolist.desktop.ui.home.rememberShellHomeShelves
+import com.metrolist.desktop.ui.shell.ShellChips
 import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.filter_all
 import com.metrolist.shared.generated.resources.home_load_failed
 import com.metrolist.shared.generated.resources.pin_to_speed_dial
 import com.metrolist.shared.generated.resources.refetch
@@ -72,6 +79,7 @@ import com.metrolist.shared.ui.menu.MediaContextMenu
 import com.metrolist.shared.ui.menu.contextMenuAnchor
 import com.metrolist.shared.ui.menu.rememberCursorContextMenuState
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
+import com.metrolist.shared.ui.navigation.LocalNavigator
 import com.metrolist.shared.ui.navigation.Screen
 import com.metrolist.shared.ui.screens.HomeContent
 import com.metrolist.shared.ui.screens.HomeShelf
@@ -84,11 +92,16 @@ import com.metrolist.shared.ui.theme.MdSpacing
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
 import org.jetbrains.compose.resources.stringResource
 
+private val WashHeight = 340.dp
+
 @Composable
 fun HomeScreen() {
     val uiState = HomeState.uiState.forOfflineMode()
     val networkState by PlaybackNetworkStateStore.state.collectAsState()
     val listState = rememberLazyListState()
+    val route = LocalNavigator.current.state.currentRoute
+    val washColor = MaterialTheme.colorScheme.primaryContainer
+    val allLabel = stringResource(Res.string.filter_all)
     val contextMenu = rememberCursorContextMenuState()
     var selectedMenuItem by remember { mutableStateOf<YTItem?>(null) }
     var showSurpriseMenu by remember { mutableStateOf(false) }
@@ -131,10 +144,22 @@ fun HomeScreen() {
         return
     }
 
+    val shellHome = Settings.shared.desktopShellHome
     Box(
         Modifier
             .fillMaxSize()
-            .contextMenuAnchor(contextMenu),
+            .drawBehind {
+                if (!shellHome) return@drawBehind
+                // The wash of color behind the top of the page, which fades as it scrolls away.
+                val height = WashHeight.toPx()
+                val scrolled = if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else height.toInt()
+                val strength = (1f - scrolled / height).coerceIn(0f, 1f)
+                if (strength == 0f) return@drawBehind
+                drawRect(
+                    Brush.verticalGradient(listOf(washColor.copy(alpha = 0.75f * strength), Color.Transparent), endY = height),
+                    size = size.copy(height = height),
+                )
+            }.contextMenuAnchor(contextMenu),
     ) {
         HomeContent(
             uiState = uiState,
@@ -155,9 +180,22 @@ fun HomeScreen() {
             listState = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = MdSpacing.sm, bottom = 32.dp),
-            shelfOverride = shellShelves.takeIf { Settings.shared.desktopShellHome },
+            shelfOverride = shellShelves.takeIf { shellHome },
             header = { horizontalShelves ->
-                if (uiState.chips.isNotEmpty()) {
+                if (shellHome) {
+                    item(key = "shell_chips") {
+                        ShellChips(
+                            options = uiState.chips,
+                            selected = uiState.selectedChip,
+                            allLabel = allLabel,
+                            label = { it.title },
+                            onSelect = HomeState::toggleChip,
+                        )
+                    }
+                    if (uiState.selectedChip == null && uiState.speedDialItems.isEmpty() && !uiState.isContentLoading) {
+                        item(key = "shell_quick_grid") { LibraryQuickGrid(route) }
+                    }
+                } else if (uiState.chips.isNotEmpty()) {
                     item(key = "chips") {
                         val scrollState = rememberScrollState()
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

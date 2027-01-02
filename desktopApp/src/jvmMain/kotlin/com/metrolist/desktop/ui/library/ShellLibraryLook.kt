@@ -60,6 +60,7 @@ import com.metrolist.shared.ui.components.isAiLabeled
 import com.metrolist.shared.ui.components.libraryCover
 import com.metrolist.shared.ui.screens.DownloadedCollectionIcon
 import com.metrolist.shared.ui.screens.LibraryAutoPlaylist
+import com.metrolist.shared.ui.screens.LibraryHeaderState
 import com.metrolist.shared.ui.screens.LibraryLook
 import com.metrolist.shared.utils.formatDuration
 import org.jetbrains.compose.resources.stringResource
@@ -74,6 +75,12 @@ private val RowHeight = 60.dp
 internal object ShellLibraryLook : LibraryLook {
     override val gridGap: Dp = 4.dp
     override val cardInset: Dp = CardInset
+
+    @Composable
+    override fun Header(
+        header: LibraryHeaderState,
+        modifier: Modifier,
+    ) = ShellLibraryHeader(header, modifier)
 
     @Composable
     override fun AutoPlaylist(
